@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v102.1';
+const GAME_VER='v103';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -9207,7 +9207,7 @@ function gkTown(g,kd){const {X,Z,W,D}=GK,st=gkStyle(kd),K=gpKd(kd),fc=K.flag.map
   const lbl=(t,s,c,x,y,z,k)=>{try{const l=labelPlane(t,s,c);l.scale.setScalar(k||1);l.position.set(X+x,y,Z+z);g.add(l);}catch(e){}};
   const grass=canvasTex(128,128,(q,w,h)=>{q.fillStyle='#5a944a';q.fillRect(0,0,w,h);for(let i=0;i<500;i++){q.fillStyle=`rgba(${70+Math.random()*40},${130+Math.random()*40},${50+Math.random()*30},.6)`;q.fillRect(Math.random()*w,Math.random()*h,2,3);}});grass.wrapS=grass.wrapT=THREE.RepeatWrapping;grass.repeat.set(70,60);
   Pl(470,400,new THREE.MeshLambertMaterial({map:grass}),0,40,.005);
-  const dirt=canvasTex(64,64,(q,w,h)=>{q.fillStyle='#b89a6a';q.fillRect(0,0,w,h);for(let i=0;i<200;i++){q.fillStyle=`rgba(120,90,60,.4)`;q.fillRect(Math.random()*w,Math.random()*h,2,2);}});dirt.wrapS=dirt.wrapT=THREE.RepeatWrapping;
+  const dirt=canvasTex(64,64,(q,w,h)=>{q.fillStyle='#3c3c44';q.fillRect(0,0,w,h);for(let i=0;i<200;i++){q.fillStyle=`rgba(110,110,120,.35)`;q.fillRect(Math.random()*w,Math.random()*h,2,2);}});dirt.wrapS=dirt.wrapT=THREE.RepeatWrapping;
   const dm=new THREE.MeshLambertMaterial({map:dirt});Pl(16,110,dm,0,180,.02);Pl(330,12,dm,0,146,.02);Pl(12,230,dm,-160,40,.02);Pl(12,230,dm,160,40,.02);
   /* market square in front of the bridge */
   Pl(60,34,new THREE.MeshLambertMaterial({color:0xcfc2a8}),0,150,.025);
@@ -11213,16 +11213,16 @@ function gk85Town(g,kd){const st=gkStyle(kd),th=st.th;if(!th)return;const {X,Z}=
   const bx=(grp,w,h,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);grp.add(m);return m;};
   const palm=(x,z,h)=>{h=h||9;for(let i=0;i<4;i++)C(.32,.42,h/4,0x8a6a3a,x+i*.2,h/8+i*h/4,z,6);for(let i=0;i<6;i++){const a=i/6*Math.PI*2,l=new THREE.Mesh(new THREE.BoxGeometry(3.6,.1,.8),M(0x2f9a4a));l.position.set(X+x+.8+Math.cos(a)*1.6,h+.1,Z+z+Math.sin(a)*1.6);l.rotation.set(0,-a,-.35);g.add(l);}};
   const L=[-90,198],R=[102,198];
-  const T={jawa:{gr:null,out:0x4f8a3a,hill:0x3f7a46,wall:0xf2e2c4,road:0x9a7a5a},
-    tropis:{gr:0x8fbf5a,out:0x7fb04a,hill:0x2f8a4a,wall:0xd8b880,road:0xe8d4a0},
-    gotik:{gr:null,out:0x5a8a4a,hill:0x4a6a52,wall:0xf4efe4,road:0x8a8a8a},
-    gurun:{gr:0xe0bf86,out:0xe8c88a,hill:0xdcae6a,wall:0xd8a46a,road:0xc8a070},
-    modern:{gr:0x7aa86a,out:0x6a9a5a,hill:0x5a7a6a,wall:0xe8eef6,road:0x3a3e48},
-    bahari:{gr:null,out:0x5a8a4a,hill:0x4a7a5a,wall:0xffffff,road:0xcfc2a8},
-    naga:{gr:0x6a9a4a,out:0x5a8a42,hill:0x3a6a4a,wall:0xa8a8a4,road:0x8a8278},
-    sabana:{gr:0xc8a462,out:0xc89a5a,hill:0xb87a4a,wall:0xb8744a,road:0xb8845a},
-    andes:{gr:0x7a9a5a,out:0x6a8a52,hill:0x7a7a72,wall:0x9a9282,road:0x8a7a62},
-    salju:{gr:0xf2f6fa,out:0xeef4fa,hill:0xe8eef6,wall:0x6a4a2a,road:0xd8dee6}}[th];
+  const T={jawa:{gr:null,out:0x4f8a3a,hill:0x3f7a46,wall:0xf2e2c4,road:0x3c3c44},
+    tropis:{gr:0x8fbf5a,out:0x7fb04a,hill:0x2f8a4a,wall:0xd8b880,road:0x3c3c44},
+    gotik:{gr:null,out:0x5a8a4a,hill:0x4a6a52,wall:0xf4efe4,road:0x3c3c44},
+    gurun:{gr:0xe0bf86,out:0xe8c88a,hill:0xdcae6a,wall:0xd8a46a,road:0x3c3c44},
+    modern:{gr:0x7aa86a,out:0x6a9a5a,hill:0x5a7a6a,wall:0xe8eef6,road:0x3c3c44},
+    bahari:{gr:null,out:0x5a8a4a,hill:0x4a7a5a,wall:0xffffff,road:0x3c3c44},
+    naga:{gr:0x6a9a4a,out:0x5a8a42,hill:0x3a6a4a,wall:0xa8a8a4,road:0x3c3c44},
+    sabana:{gr:0xc8a462,out:0xc89a5a,hill:0xb87a4a,wall:0xb8744a,road:0x3c3c44},
+    andes:{gr:0x7a9a5a,out:0x6a8a52,hill:0x7a7a72,wall:0x9a9282,road:0x3c3c44},
+    salju:{gr:0xf2f6fa,out:0xeef4fa,hill:0xe8eef6,wall:0x6a4a2a,road:0x3c3c44}}[th];
   if(T.gr&&townG)recol(townG,T.gr);if(outG)recol(outG,T.out);if(hills)recol(hills,T.hill);roads.forEach(o=>recol(o,T.road));if(walls&&th!=='bahari')recol(walls,T.wall);
 
   if(th==='jawa'){/* Kraton-style: alun-alun with twin fenced banyans, gamelan pendopo, flooded rice terraces, joglo roofs */
@@ -12303,6 +12303,53 @@ function redenom(){if(RD102.busy)return;RD102.busy=1;const F=RD102.F;let c=0;try
 function rd102Check(){if(!started||busy||RD102.busy)return;let nw=0;try{nw=netWorth();}catch(e){}if(S.bal>=RD102.TRIG||nw>=RD102.TRIG)redenom();}
 setTimeout(function r102(){if(!started){setTimeout(r102,1500);return;}setInterval(()=>{try{rd102Check();}catch(e){}},4000);},6000);
 try{NEW82.unshift(['💱','Redenominasi siap','Saat hartamu mendekati batas angka, semua uang dan harga dibagi bersamaan otomatis, nilai hartamu tetap sama, lalu lanjut ke mata uang baru: Nirmala, Adikara, Mahadewa, Jagat, Buana dan seterusnya.','baru82']);}catch(e){}
+
+/* ================= v103: Semua jalan tersambung & beraspal — jalan kota lama disambung ke distrik timur/barat, jalan lingkar selatan dan jembatan kastil; tiap kota/zona punya jalan aspal dari gerbang jalan raya ke jalan dalamnya; jalan tanah kerajaan diaspal ================= */
+const RN103={log:[]};
+function col103(x0,x1,z0,z1){return colliders.filter(c=>c.top>.6&&c.x1>x0&&c.x0<x1&&c.z1>z0&&c.z0<z1);}
+function seg103(G,ax,az,bx,bz,w){try{roadSeg(G,ax,az,bx,bz,w,false);return true;}catch(e){console.error('seg103',e);return false;}}
+/* cut a gap in a long low box (wall) and its collider */
+function gap103(G,test,lo,hi,axis){G.traverse(o=>{if(!o.isMesh||!o.geometry||o.geometry.type!=='BoxGeometry'||o.__g103)return;const bb=new THREE.Box3().setFromObject(o);if(!test(bb))return;
+  const a0=axis==='z'?bb.min.z:bb.min.x,a1=axis==='z'?bb.max.z:bb.max.x;if(hi<=a0||lo>=a1)return;const L=a1-a0;
+  for(const [s0,s1] of [[a0,lo],[hi,a1]]){if(s1-s0<.5)continue;const m=o.clone();m.__g103=1;if(axis==='z'){m.scale.z=o.scale.z*(s1-s0)/L;m.position.z=(s0+s1)/2;}else{m.scale.x=o.scale.x*(s1-s0)/L;m.position.x=(s0+s1)/2;}o.parent.add(m);}
+  o.visible=false;o.__g103=1;});
+  for(let i=colliders.length-1;i>=0;i--){const c=colliders[i];const t=test({min:{x:c.x0,y:0,z:c.z0},max:{x:c.x1,y:c.top,z:c.z1}});if(!t)continue;const a0=axis==='z'?c.z0:c.x0,a1=axis==='z'?c.z1:c.x1;if(hi<=a0||lo>=a1)continue;
+    colliders.splice(i,1);if(lo-a0>.3)colliders.push(Object.assign({},c,axis==='z'?{z1:lo}:{x1:lo}));if(a1-hi>.3)colliders.push(Object.assign({},c,axis==='z'?{z0:hi}:{x0:hi}));}}
+function city103(){if(RN103.city||!cityGrp)return;RN103.city=1;const G=new THREE.Group();cityGrp.add(G);
+  /* west: through the low city wall at x=-176 into the West District */
+  const wall=bb=>bb.min.x>-178&&bb.max.x<-173&&(bb.max.z-bb.min.z)>50;
+  gap103(cityGrp,wall,-57,-45,'z');gap103(cityGrp,wall,14,26,'z');
+  seg103(G,-170,-51,-270,-51,8);seg103(G,-170,20,-270,20,8);
+  /* east: from the old grid to the East District ring, the street sign post moves aside */
+  cityGrp.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==='BoxGeometry'){const p=new THREE.Vector3();o.getWorldPosition(p);if(Math.abs(p.x-104.6)<.3&&Math.abs(p.z+110)<.3)o.position.z+=5.2;}});
+  for(let i=colliders.length-1;i>=0;i--){const c=colliders[i];if(c.x0>104&&c.x1<105.2&&c.z0>-110.5&&c.z1<-109.5){c.z0+=5.2;c.z1+=5.2;}}
+  seg103(G,94,-110,270,-110,8);
+  /* south: the old avenues continue to the southern ring road */
+  seg103(G,-52,84,-52,120,8);seg103(G,-100,84,-100,120,8);
+  /* the castle bridge starts right at the district road */
+  seg103(G,545,-100,562,-100,10);
+  try{merge90(G);}catch(e){}RN103.log.push('city ok');}
+/* towns: a paved road from the highway gate (east wall, zoneZ+92) to the town's own streets */
+function zone103(k){const Z=ZN[k];if(!Z||Z.under||KDS.some(q=>q[0]===Z.id))return;const zc=zoneZ(k),G=zoneGrps[k];if(!G)return;const cz=zc+92,hw=ZD.hw;
+  const L=(roadSeg.list||[]).filter(r=>Math.abs((r[1]+r[3])/2-zc)<ZD.hd+2&&Math.abs(r[0])<=hw+2&&Math.abs(r[2])<=hw+2);
+  const free=(x0,x1,z0,z1)=>col103(x0,x1,z0,z1).filter(c=>!c.sea).length===0;
+  /* 1: a cross street that reaches the east side: drop a short street down to the gate */
+  const H=L.filter(r=>r[1]===r[3]).sort((a,b)=>Math.abs(a[1]-cz)-Math.abs(b[1]-cz));
+  for(const r of H){const xs=Math.max(r[0],r[2]);const x=Math.min(xs-r[4]/2-1,hw-14);if(x<Math.min(r[0],r[2])+4)continue;const z0=Math.min(r[1],cz),z1=Math.max(r[1],cz);if(z1-z0<2){RN103.log.push(Z.id+' on gate road');return;}
+    if(free(x-5,x+5,z0+r[4]/2,z1-5)){seg103(G,x,cz,x,r[1],8);seg103(G,hw-1,cz,x-4,cz,8);RN103.log.push(Z.id+' H '+Math.round(x)+' '+Math.round(r[1]-zc));return;}}
+  /* 2: a long street running north-south: extend it to the gate line, then east */
+  const V=L.filter(r=>r[0]===r[2]).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]));
+  for(const r of V){const x=r[0],zN=Math.max(r[1],r[3]);if(free(x+r[4]/2,hw-1,cz-5,cz+5)&&(zN>=cz-4||free(x-5,x+5,zN,cz+4))){if(zN<cz-4)seg103(G,x,zN,x,cz+4,r[4]);seg103(G,hw-1,cz,x,cz,8);RN103.log.push(Z.id+' V '+x);return;}}
+  /* 3: nothing to join: a plain paved lane along the gate line into the town centre */
+  for(const x of [0,-30,30]){if(free(x,hw-1,cz-5,cz+5)){seg103(G,hw-1,cz,x,cz,8);RN103.log.push(Z.id+' lane '+x);return;}}
+  RN103.log.push(Z.id+' blocked');}
+/* kingdom towns: the dirt roads become paved streets */
+gkBuild=(f=>function(kd){const g=f.apply(this,arguments);try{const seen=new Set();g.traverse(o=>{const m=o.material;if(!o.isMesh||!m||Array.isArray(m)||seen.has(m))return;if(m.map&&m.map.image&&m.map.image.__dirt103===undefined){try{const c=document.createElement('canvas');c.width=c.height=4;const q=c.getContext('2d');q.drawImage(m.map.image,0,0,4,4);const d=q.getImageData(1,1,1,1).data;m.map.image.__dirt103=(d[0]>150&&d[0]<200&&d[1]>125&&d[1]<170&&d[2]>80&&d[2]<125);}catch(e){m.map.image.__dirt103=false;}}
+  if(m.map&&m.map.image&&m.map.image.__dirt103){seen.add(m);m.map=asph103();m.color&&m.color.set(0xffffff);m.needsUpdate=true;}});}catch(e){console.error('gk103',e);}return g;})(gkBuild);
+function asph103(){if(RN103.at)return RN103.at;const t=canvasTex(64,64,(q,w,h)=>{q.fillStyle='#34343c';q.fillRect(0,0,w,h);for(let i=0;i<160;i++){q.fillStyle=`rgba(${80+Math.random()*40|0},${80+Math.random()*40|0},${90+Math.random()*40|0},.35)`;q.fillRect(Math.random()*w,Math.random()*h,1.5,1.5);}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,4);RN103.at=t;return t;}
+setTimeout(function rn103(){if(!started||!cityGrp||!zoneGrps||!zoneGrps.length){setTimeout(rn103,1500);return;}
+  setTimeout(()=>{try{city103();}catch(e){console.error('city103',e);}ZN.forEach((z,k)=>{try{zone103(k);}catch(e){console.error('zone103',z.id,e);}});try{KCULL.L=null;}catch(e){}},5000);},1500);
+try{NEW82.unshift(['🛣️','Semua jalan tersambung','Jalan kota lama tersambung ke Distrik Timur & Barat, jalan lingkar selatan dan jembatan kastil. Tiap kota punya jalan aspal dari gerbang jalan raya. Jalan tanah kerajaan diaspal.','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
