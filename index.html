@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v110';
+const GAME_VER='v111';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -12632,6 +12632,55 @@ function sp110(){XP.filter(b=>b.k==='spbu').forEach(b=>{if(b.__p110)return;b.__p
 setTimeout(function d110(){if(!started||!cityGrp||!roadSeg.list){setTimeout(d110,1500);return;}setTimeout(()=>{try{sp110();}catch(e){console.error('sp110',e);}try{dl110Build();}catch(e){console.error('dl110',e);}},12000);},2000);
 try{GP107&&(gp107List=(f=>function(){const L=f.apply(this,arguments);try{if(DL110.pos&&!DL110.pos.none&&!L.some(d=>/Permata Motor/.test(d.n)))L.push({n:'🚘 Permata Motor',x:DL110.pos.x,z:DL110.pos.z,cat:'Kota'});}catch(e){}return L;})(gp107List));}catch(e){}
 try{NEW82.unshift(['🚘','Dealer & bengkel mobil','Showroom Permata Motor di kota: lihat mobil di panggung berputar, beli mobil, tuning kecepatan 5 tingkat dan cat ulang 8 warna. Tiap SPBU punya pompa bensin, bisa diisi sambil nyetir.','baru82']);}catch(e){}
+
+/* ================= v111: Kavling Kota Permata — 10 tanah kosong di pinggir jalan kota, harga ikut kekayaan zaman; bangun ruko, perkantoran atau menara (desain v104), naikkan lantai sampai 5 tingkat, penghasilan tiap menit ================= */
+const KV111={pos:null,H:{},cols:{},N:10};
+const KB111=[{id:'ruko',n:'Ruko 4 lantai',ic:'🏪',x:2,min:1,r:.03,h:16,m:'brick'},{id:'kantor',n:'Perkantoran',ic:'🏢',x:6,min:3,r:.027,h:34,m:'beige'},{id:'menara',n:'Menara kaca',ic:'🏙️',x:20,min:6,r:.024,h:62,m:'glass'}];
+function kv111S(){const x=XS();return x.kv111=x.kv111||{};}
+function kv111Price(){let b=1e12;try{b=Math.max(1e12,mkBase());}catch(e){}return Number((b*.002).toPrecision(2));}
+function kv111Val(s){if(!s)return 0;const B=s.b&&KB111.find(b=>b.id===s.b);let v=s.p;if(B){const c=s.p*B.x;v+=c*(1+.5*(s.lv||0))*(Date.now()>=s.done?1.1:.8);}return v;}
+function kv111Inc(s){const B=s&&s.b&&KB111.find(b=>b.id===s.b);if(!B||Date.now()<s.done)return 0;return kv111Val(s)*B.r*(1+.15*(s.lv||0))/5;}
+function kv111Spots(){const x=XS();if(Array.isArray(x.kv111pos)&&x.kv111pos.length)return x.kv111pos;const out=[],used=[];if(DL110.pos&&!DL110.pos.none)used.push([DL110.pos.x,DL110.pos.z,22]);
+  const L=(roadSeg.list||[]).filter(r=>Math.max(r[1],r[3])>-300&&Math.min(r[1],r[3])<200&&Math.abs(r[0])<700&&Math.abs(r[2])<700);const cands=[];
+  L.forEach(r=>{const dx=r[2]-r[0],dz=r[3]-r[1],len=Math.hypot(dx,dz);if(len<30)return;const ux=dx/len,uz=dz/len,nx=-uz,nz=ux;for(let t=10;t<len-10;t+=6)for(const s of [-1,1]){const off=(r[4]||8)/2+9;cands.push([r[0]+ux*t+nx*off*s,r[1]+uz*t+nz*off*s]);}});
+  cands.sort((a,b)=>Math.hypot(a[0]-120,a[1]+20)-Math.hypot(b[0]-120,b[1]+20));
+  for(const [cx,cz] of cands){if(out.length>=KV111.N)break;const x0=cx-8,x1=cx+8,z0=cz-8,z1=cz+8;if(Math.abs(cx)<ROOM+20&&Math.abs(cz)<ROOM+20)continue;if(used.some(u=>Math.hypot(u[0]-cx,u[1]-cz)<u[2]))continue;
+    if(colliders.some(o=>o.top>.3&&o.x1>x0&&o.x0<x1&&o.z1>z0&&o.z0<z1))continue;if(![[x0,z0],[x1,z1],[x0,z1],[x1,z0]].every(p=>inWorld(p[0],p[1])))continue;
+    if((roadSeg.list||[]).some(r=>{const a=Math.min(r[0],r[2])-r[4]/2,b=Math.max(r[0],r[2])+r[4]/2,c=Math.min(r[1],r[3])-r[4]/2,d=Math.max(r[1],r[3])+r[4]/2;return b>x0&&a<x1&&d>z0&&c<z1;}))continue;
+    if(stations.some(st=>st.pos&&Math.abs(st.pos.x-cx)<10&&Math.abs(st.pos.z-cz)<10))continue;out.push([Math.round(cx*10)/10,Math.round(cz*10)/10]);used.push([cx,cz,19]);}
+  x.kv111pos=out;savePF();return out;}
+function kv111Clear(i){const h=KV111.H[i];if(h){while(h.children.length)h.remove(h.children[0]);}(KV111.cols[i]||[]).forEach(c=>{const k=colliders.indexOf(c);if(k>=0)colliders.splice(k,1);});KV111.cols[i]=[];}
+function kv111Sync(i){const P=KV111.pos[i],h=KV111.H[i];if(!P||!h)return;kv111Clear(i);const s=kv111S()[i],now=Date.now(),M=cx97Mats(),[x,z]=P;const c0=colliders.length;
+  const sign=(t,col)=>{const tx=canvasTex(256,96,(q,w,hh)=>{q.fillStyle=col;q.fillRect(0,0,w,hh);q.fillStyle='#fff';q.font='bold 34px sans-serif';q.textAlign='center';q.fillText(t,w/2,44);q.font='22px sans-serif';q.fillText('Kavling Kota '+(i+1),w/2,80);});const p=new THREE.Mesh(new THREE.PlaneGeometry(4,1.5),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}));p.position.set(x,2.2,z);h.add(p);const pl=new THREE.Mesh(new THREE.BoxGeometry(.15,1.6,.15),M.pole);pl.position.set(x,.8,z);h.add(pl);};
+  if(!s||!s.b){const g=new THREE.Mesh(new THREE.PlaneGeometry(15,15),new THREE.MeshLambertMaterial({color:0x8a7a5a}));g.rotation.x=-Math.PI/2;g.position.set(x,.02,z);h.add(g);sign(s?'MILIKMU':'DIJUAL',s?'#1f6a3a':'#d8435b');return;}
+  const B=KB111.find(b=>b.id===s.b),H=B.h*(1+.15*(s.lv||0));
+  if(now<s.done){const p=Math.max(.15,1-(s.done-now)/(B.min*60000));const sc=new THREE.MeshLambertMaterial({color:0xf2a33a});for(let y=1;y<=5;y++){const o=new THREE.Mesh(new THREE.BoxGeometry(12,.3,12),sc);o.position.set(x,H*p*y/5,z);h.add(o);}
+    for(const a of [-5.8,5.8])for(const b of [-5.8,5.8]){const o=new THREE.Mesh(new THREE.BoxGeometry(.3,H*p,.3),sc);o.position.set(x+a,H*p/2,z+b);h.add(o);}const cr=new THREE.Mesh(new THREE.BoxGeometry(.6,H*p+10,.6),M.red);cr.position.set(x+7,(H*p+10)/2,z+7);h.add(cr);colliders.push({x0:x-6,x1:x+6,z0:z-6,z1:z+6,top:H*p});}
+  else{let k=0;const rnd=()=>{k++;return ((Math.sin(i*97+k*13)*43758.5)%1+1)%1;};bld104(h,x,z,11,11,H,M[B.m],rnd);}
+  KV111.cols[i]=colliders.slice(c0);}
+function kv111Build(){if(KV111.pos||!cityGrp)return;const P=kv111Spots();KV111.pos=P;P.forEach((p,i)=>{const h=new THREE.Group();cityGrp.add(h);KV111.H[i]=h;
+  stationAdd('kv111',p[0],p[1]+8.5,0,'Kavling Kota '+(i+1),{useDist:4,verb:'Kavling',btn:'KAVLING',act:()=>openKv111(),ctx:()=>{const s=kv111S()[i],B=s&&s.b&&KB111.find(b=>b.id===s.b);return `<div class="ctx-head"><h3>🏗️ Kavling Kota ${i+1}</h3><small>${!s?'Tanah kosong · '+zKC(kv111Price()):!B?'Tanah milikmu, belum dibangun':Date.now()<s.done?B.n+' sedang dibangun':B.ic+' '+B.n+' · lantai tingkat '+(s.lv||0)+' · +'+zKC(Math.round(kv111Inc(s)))+'/menit'}</small></div><div class="ctx-row"><button class="go" id="ctxGo">Buka (E)</button></div>`;}});kv111Sync(i);});}
+function openKv111(){if(modal)closeGame();xModal('🏗️ Kavling Kota Permata',(b,m)=>{const S2=kv111S(),now=Date.now(),pr=kv111Price();let tot=0;for(const i in S2)tot+=kv111Inc(S2[i]);
+  b.innerHTML=`<p class="muted" style="margin:0 0 8px">${KV111.pos.length} tanah di pinggir jalan kota. Harga tanah sekarang ${zKC(pr)} (ikut kekayaan zaman). Penghasilan total <b>+${zKC(Math.round(tot))}/menit</b>.</p>`+KV111.pos.map((p,i)=>{const s=S2[i],B=s&&s.b&&KB111.find(x=>x.id===s.b);let act='',sub='';
+    if(!s){sub='Tanah kosong 15×15 m';act=`<button class="p" data-kb="${i}">Beli ${zKC(pr)}</button>`;}
+    else if(!B){sub='Pilih bangunan';act=KB111.map(x=>`<button data-kd="${i}:${x.id}">${x.ic} ${x.n} · ${zKC(s.p*x.x)}</button>`).join('');}
+    else if(now<s.done){sub=`${B.n} dibangun · selesai ${Math.ceil((s.done-now)/1000)} detik`;}
+    else{const up=s.p*B.x*.5;sub=`${B.ic} ${B.n} · tingkat ${s.lv||0}/5 · nilai ${zKC(Math.round(kv111Val(s)))} · +${zKC(Math.round(kv111Inc(s)))}/menit`;act=(s.lv||0)<5?`<button class="p" data-ku="${i}">⬆️ Tambah lantai · ${zKC(up)}</button>`:'';}
+    if(s)act+=`<button data-kg="${i}">🧭</button><button data-ks="${i}">Jual</button>`;else act+=`<button data-kg="${i}">🧭</button>`;
+    return `<div class="bzr" style="flex-wrap:wrap"><span>🏗️ Kavling Kota ${i+1}<small>${sub}</small></span><span style="display:flex;gap:6px;flex-wrap:wrap">${act}</span></div>`;}).join('');
+  const done=(msg,i)=>{bizDone(msg,'win');kv111Sync(i);m.refresh();};
+  b.querySelectorAll('[data-kb]').forEach(e=>e.onclick=()=>{const i=+e.dataset.kb,S3=kv111S();if(S3[i])return;const p=kv111Price();if(!bizPay(p))return;S3[i]={p,t:Date.now()};done(`🏗️ Kamu membeli Kavling Kota ${i+1} seharga ${zKC(p)}.`,i);});
+  b.querySelectorAll('[data-kd]').forEach(e=>e.onclick=()=>{const [i,id]=e.dataset.kd.split(':'),s=kv111S()[+i],B=KB111.find(x=>x.id===id);if(!s||s.b||!B)return;if(!bizPay(s.p*B.x))return;s.b=id;s.lv=0;s.done=Date.now()+B.min*60000;done(`🏗️ Pembangunan ${B.n} di Kavling Kota ${+i+1} dimulai, selesai ${B.min} menit.`,+i);});
+  b.querySelectorAll('[data-ku]').forEach(e=>e.onclick=()=>{const i=+e.dataset.ku,s=kv111S()[i],B=s&&KB111.find(x=>x.id===s.b);if(!B||(s.lv||0)>=5)return;if(!bizPay(s.p*B.x*.5))return;s.lv=(s.lv||0)+1;s.done=Date.now()+30000;done(`⬆️ ${B.n} di Kavling Kota ${i+1} ditambah lantai (tingkat ${s.lv}).`,i);});
+  b.querySelectorAll('[data-ks]').forEach(e=>e.onclick=()=>{const i=+e.dataset.ks,S3=kv111S(),s=S3[i];if(!s)return;if(e.dataset.c!=='1'){e.dataset.c='1';e.textContent='Yakin jual?';return;}const v=Math.round(kv111Val(s));S.bal+=v;delete S3[i];done(`🏗️ Kavling Kota ${i+1} terjual ${zKC(v)}.`,i);});
+  b.querySelectorAll('[data-kg]').forEach(e=>e.onclick=()=>{const i=+e.dataset.kg,p=KV111.pos[i];gp107Set({n:'Kavling Kota '+(i+1),x:p[0],z:p[1]+8.5,cat:'Kota'});closeGame();});});}
+/* income every minute, buildings finish on their own */
+setInterval(()=>{try{if(!started||!KV111.pos)return;const S2=kv111S();let t=0;for(const i in S2){const s=S2[i];t+=kv111Inc(s);if(s.b&&s.done&&!s.shown&&Date.now()>=s.done){s.shown=1;kv111Sync(+i);}}if(t>0&&isFinite(t)){S.bal+=t;try{incAdd('bisnis',t,'Kavling Kota');}catch(e){}save();}}catch(e){console.error('kv111',e);}},60000);
+setInterval(()=>{try{if(!KV111.pos)return;const S2=kv111S(),now=Date.now();for(const i in S2){const s=S2[i];if(s.b&&s.done>now)kv111Sync(+i);else if(s.b&&s.done<=now&&s.lastSync!==s.done){s.lastSync=s.done;kv111Sync(+i);}}}catch(e){}},5000);
+const _bv111=bizVal;bizVal=function(){let v=_bv111.apply(this,arguments);try{const S2=kv111S();for(const i in S2)v+=kv111Val(S2[i]);}catch(e){}return v;};
+setTimeout(function k111(){if(!started||!cityGrp||!roadSeg.list){setTimeout(k111,1500);return;}setTimeout(()=>{try{kv111Build();}catch(e){console.error('kv111b',e);}},15000);},2000);
+try{gp107List=(f=>function(){const L=f.apply(this,arguments);try{if(KV111.pos&&!L.some(d=>/Kavling Kota/.test(d.n))){const p=KV111.pos[0];if(p)L.push({n:'🏗️ Kavling Kota',x:p[0],z:p[1]+8.5,cat:'Kota'});}}catch(e){}return L;})(gp107List);}catch(e){}
+try{NEW82.unshift(['🏗️','Kavling Kota Permata','10 tanah kosong di pinggir jalan kota dengan harga mengikuti kekayaan zaman. Bangun ruko, perkantoran atau menara kaca, tambah lantai sampai 5 tingkat, dapat penghasilan tiap menit.','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
