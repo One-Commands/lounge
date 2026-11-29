@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v107';
+const GAME_VER='v108';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -12523,6 +12523,35 @@ setTimeout(function g107(){if(!started||!mmC){setTimeout(g107,1500);return;}mmC.
   try{const s=XS().gp107;if(s&&s.n)GP107.t=s;}catch(e){}},2000);
 mmDraw=(f=>function(){const r=f.apply(this,arguments);try{const t=GP107.t;if(t&&mmC&&you){const q=mmC.getContext('2d'),W=mmC.width,cx=W/2,cy=W/2,a=Math.atan2(t.z-you.pos.z,t.x-you.pos.x);q.save();q.strokeStyle='#ff4d6d';q.lineWidth=4;q.beginPath();q.arc(cx,cy,W/2-5,a-.3,a+.3);q.stroke();q.restore();}}catch(e){}return r;})(mmDraw);
 try{NEW82.unshift(['🧭','Peta Dunia & GPS','Ketuk peta kecil (atau tombol M) untuk membuka Peta & GPS: peta kota bisa digeser dan dizoom, cari tempat, daftar semua kota. Pilih tujuan, ikuti panah merah di atas kepalamu sampai tiba.','baru82']);}catch(e){}
+
+/* ================= v108: Lalu lintas NPC — mobil, bus dan truk melaju di Jalan Raya Lintas Permata dan jembatan antarpulau, di Jembatan Agung kerajaan, dan di jalan-jalan baru Kota Permata; mobil melambat dan berhenti kalau kamu di depannya ================= */
+const TR108={hw:[],gb:[],g:null,gbG:null,city:0,n:0};
+function tr108Y(z){return (z>-1150||zoneAt(z)>=0)?0:.46;}
+/* highway: a pool of cars that follows you along the 9 km road */
+function tr108Hw(){if(TR108.g||!HW99.done||!HW99.g)return;const g=new THREE.Group();HW99.g.add(g);TR108.g=g;const X=HW99.X,W=HW99.W,lw=W/10;
+  for(let i=0;i<36;i++){const lane=i%8,side=lane<4?-1:1,li=lane%4;const big=Math.random()<.18;const m=carMesh(g,(i*5)%8,big);
+    const dir=side<0?1:-1;/* west half drives north (+z), east half south */
+    TR108.hw.push({m,x:X+side*(lw*(li+.5)+1),dir,sp:(big?14:18)+li*4+Math.random()*3,z:0,v:0,set:0});}}
+function tr108HwTick(dt){if(!TR108.g)return;const pz=you.pos.z,px=you.pos.x,near=Math.abs(px-HW99.X)<HW99.W+120&&pz<-200;TR108.g.visible=near;if(!near)return;
+  for(const c of TR108.hw){if(!c.set||Math.abs(c.z-pz)>420){c.z=pz+(c.set?-Math.sign(c.z-pz):(Math.random()*2-1))*(c.set?380+Math.random()*30:400*Math.random());c.set=1;c.v=c.sp;}
+    if(c.z<HW99.z1+20||c.z>HW99.z0-6){c.z=c.dir>0?HW99.z1+30:HW99.z0-10;}
+    /* yield to the player standing or driving in the lane ahead */
+    const ahead=(pz-c.z)*c.dir;let tv=c.sp;if(Math.abs(px-c.x)<2.6&&ahead>0&&ahead<16)tv=ahead<6?0:c.sp*(ahead-6)/10;
+    c.v+=(tv-c.v)*Math.min(1,dt*3);c.z+=c.dir*c.v*dt;c.m.position.set(c.x,tr108Y(c.z),c.z);c.m.rotation.y=c.dir>0?0:Math.PI;}}
+/* Jembatan Agung in the kingdom complex */
+function tr108Gb(){if(!GK.built||TR108.gbG&&TR108.gbG.parent===GK.built)return;TR108.gb=[];const g=new THREE.Group();GK.built.add(g);TR108.gbG=g;const X=GK.X,lw=GB100.W/10;
+  for(let i=0;i<14;i++){const lane=i%8,side=lane<4?-1:1,li=lane%4,big=Math.random()<.15;TR108.gb.push({m:carMesh(g,(i*3)%8,big),x:X+side*(lw*(li+.5)+1),dir:side<0?1:-1,sp:12+li*3+Math.random()*3,t:Math.random(),v:0});}}
+function tr108GbTick(dt){if(!TR108.gbG||!GK.built||TR108.gbG.parent!==GK.built)return;const z0=GK.Z+GB100.Z0+4,z1=GK.Z+GB100.Z1-4,L=z1-z0,px=you.pos.x,pz=you.pos.z;
+  for(const c of TR108.gb){let z=z0+c.t*L;const ahead=(pz-z)*c.dir;let tv=c.sp;if(Math.abs(px-c.x)<2.6&&ahead>0&&ahead<16)tv=ahead<6?0:c.sp*(ahead-6)/10;c.v+=(tv-c.v)*Math.min(1,dt*3);
+    c.t+=c.dir*c.v*dt/L;if(c.t>1)c.t-=1;if(c.t<0)c.t+=1;z=z0+c.t*L;c.m.position.set(c.x,.5,z);c.m.rotation.y=c.dir>0?0:Math.PI;}}
+/* city: new streets (districts, ring road, links) get their own cars */
+function tr108City(){if(TR108.city||!cityGrp||!roadSeg.list)return;TR108.city=1;const old=traffic.map(c=>[c.ax,c.az,c.ax+c.ux*c.L,c.az+c.uz*c.L]);
+  const covered=r=>old.some(o=>{const same=(Math.abs(o[0]-o[2])<1&&Math.abs(r[0]-r[2])<1&&Math.abs(o[0]-r[0])<3)||(Math.abs(o[1]-o[3])<1&&Math.abs(r[1]-r[3])<1&&Math.abs(o[1]-r[1])<3);return same;});
+  (roadSeg.list||[]).forEach(r=>{const L=Math.hypot(r[2]-r[0],r[3]-r[1]);if(L<50||Math.max(r[1],r[3])<-300||Math.abs(r[0])>800||Math.abs(r[2])>800||zoneAt((r[1]+r[3])/2)>=0||covered(r))return;
+    const n=Math.min(8,Math.max(2,Math.round(L/45)));try{addTraffic(cityGrp,r[0],r[1],r[2],r[3],n,Math.max(1.8,(r[4]||8)/4));TR108.n+=n;}catch(e){}});}
+xTick=(f=>function(dt){const r=f.apply(this,arguments);try{if(started&&you){dt=Math.min(dt||.016,.1);tr108Hw();tr108HwTick(dt);tr108Gb();tr108GbTick(dt);}}catch(e){}return r;})(xTick);
+setTimeout(function t108(){if(!started||!cityGrp||!roadSeg.list){setTimeout(t108,1500);return;}setTimeout(()=>{try{tr108City();}catch(e){console.error('tr108',e);}},9000);},2000);
+try{NEW82.unshift(['🚗','Lalu lintas hidup','Mobil, bus dan truk melaju di Jalan Raya Lintas Permata, jembatan antarpulau, Jembatan Agung kerajaan dan jalan-jalan baru kota. Mereka melambat dan berhenti kalau kamu di depannya.','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
