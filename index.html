@@ -1246,7 +1246,7 @@ function blocked(x,z,y){
   if(!inWorld(x,z))return true;
   for(const c of colliders){if(x>c.x0-RAD&&x<c.x1+RAD&&z>c.z0-RAD&&z<c.z1+RAD&&c.top>y+STEP&&(c.bottom||0)<y+2.6)return true;}return false;}
 function moveEnt(e,mx,mz,run,dt,jump){
-  const sp=(run?10:6.5)*dt*(e===you&&typeof DRV66!=='undefined'&&DRV66.on?DRV66.k:1)*(e===you&&typeof SEA71k!=='undefined'&&SEA71k?SEA71k:1);
+  const sp=(run?10:6.5)*dt*(e===you&&typeof DRV66!=='undefined'&&DRV66.on?DRV66.k:1)*(e===you&&typeof SEA71k!=='undefined'&&SEA71k?SEA71k:1)*(e===you&&typeof NT119!=='undefined'&&NT119.on&&DRV66.on?1.8:1);
   const len=Math.hypot(mx,mz);
   if(len>.01){mx/=Math.max(1,len);mz/=Math.max(1,len);
     const nx=e.pos.x+mx*sp,nz=e.pos.z+mz*sp;
@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v118';
+const GAME_VER='v119';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -12869,6 +12869,32 @@ setInterval(()=>{try{if(!started||!cityGrp)return;const now=Date.now();const E=E
 gp107List=(f=>function(){const L=f.apply(this,arguments);try{const E=EV118.cur;if(E)L.unshift({n:`⭐ ${E.ic} ${E.n} (acara)`,x:E.x,z:E.z,cat:'Kota'});}catch(e){}return L;})(gp107List);
 try{DK116.push(['acara','⭐','Acara Kota',()=>{const E=EV118.cur;if(E)gp107Set({n:E.ic+' '+E.n,x:E.x,z:E.z,cat:'Kota'});else showResult(`⭐ Belum ada acara. Berikutnya sekitar ${Math.max(1,Math.round((EV118.next-Date.now())/60000))} menit lagi.`);}]);}catch(e){}
 try{NEW82.unshift(['⭐','Acara Kota','Konser jalanan, bazar, festival kuliner, pameran mobil, lomba foto dan lari pagi muncul bergantian di kota. Ada tiang cahaya dan kerumunan, muncul di Peta/GPS. Datang ke sana dapat koin dan 💎 (bonus kalau hujan).','baru82']);}catch(e){}
+
+/* ================= v119: Kendaraan & perjalanan — speedometer & odometer saat nyetir, tombol NITRO (3 isi, terisi lagi tiap menit), lampu depan menyala malam hari, peringatan bensin tipis + arahkan ke SPBU terdekat, taksi langsung ke tujuan GPS ================= */
+const NT119={on:0,ch:3,until:0,last:0,lt:null,sp:0,pp:null,pt:0};
+function nt119Hud(){let el=document.getElementById('spd119');if(!DRV66.on){if(el)el.style.display='none';return;}
+  if(!el){el=document.createElement('div');el.id='spd119';el.style.cssText='position:absolute;right:12px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:6;background:rgba(10,12,24,.78);color:#fff;border:2px solid #ffd25f;border-radius:16px;padding:6px 10px;font:700 13px Fredoka,sans-serif;text-align:center;min-width:92px';
+    ['pointerdown','touchstart'].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));el.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-n]'))nt119Go();});stage.appendChild(el);}
+  el.style.display='';const s=drvS();el.innerHTML=`<div style="font-size:26px;line-height:1">${Math.round(NT119.sp)}</div><small>km/j · ${s.km.toFixed(1).replace('.',',')} km</small>
+    <button data-n="1" style="display:block;width:100%;margin-top:4px;border-radius:10px;border:0;padding:5px 0;font:700 13px Fredoka,sans-serif;background:${NT119.on?'#ff5f3a':NT119.ch?'#2f6fd6':'#555'};color:#fff">🔥 NITRO ${'●'.repeat(NT119.ch)}${'○'.repeat(3-NT119.ch)}</button>`;}
+function nt119Go(){if(!DRV66.on||NT119.on||NT119.ch<=0)return;NT119.ch--;NT119.on=1;NT119.until=Date.now()+5000;try{SFX.riser&&SFX.riser();}catch(e){}banner('🔥 NITRO<small>5 detik</small>','',1200);nt119Hud();}
+addEventListener('keydown',e=>{if(!started||modal||e.repeat)return;if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;if(e.key.toLowerCase()==='n'&&DRV66.on){e.stopImmediatePropagation();nt119Go();}},true);
+/* headlights: two soft cones in front of the car at night */
+function nt119Lights(){const c=DRV66.car;if(!c)return;let L=c.userData.l119;if(!L){L=new THREE.Group();const m=new THREE.MeshBasicMaterial({color:0xfff6c8,transparent:true,opacity:.16,depthWrite:false});for(const s of [-.6,.6]){const k=new THREE.Mesh(new THREE.ConeGeometry(2.2,12,12,1,true),m);k.rotation.x=-Math.PI/2;k.position.set(s,.8,8.3);L.add(k);}c.add(L);c.userData.l119=L;}
+  let night=false;try{night=gameClock().night;}catch(e){}L.visible=night;}
+setInterval(()=>{try{const now=Date.now();if(NT119.ch<3&&now-NT119.last>60000){NT119.ch++;NT119.last=now;}else if(NT119.ch>=3)NT119.last=now;if(NT119.on&&now>NT119.until)NT119.on=0;
+  if(DRV66.on&&you){const p=you.pos;if(NT119.pp){const dt=(now-NT119.pt)/1000;if(dt>0){const v=Math.hypot(p.x-NT119.pp[0],p.z-NT119.pp[1])/dt*3.6*1.6;NT119.sp=NT119.sp*.6+(v<600?v:0)*.4;}}NT119.pp=[p.x,p.z];NT119.pt=now;nt119Lights();
+    const s=drvS();if(s.fuel<15&&!NT119.warn){NT119.warn=1;const sp=XP.filter(b=>b.k==='spbu').map(b=>({b,d:Math.hypot(b.x-p.x,b.z-p.z)})).sort((a,b)=>a.d-b.d)[0];logLine('sys',null,`⛽ Bensin tinggal ${Math.round(s.fuel)}%.${sp?' GPS diarahkan ke '+sp.b.n+'.':''}`,'lose');if(sp&&!GP107.t)gp107Set({n:'⛽ '+sp.b.n,x:sp.b.x,z:sp.b.z+3,cat:'Kota'});}if(s.fuel>40)NT119.warn=0;}
+  else{NT119.pp=null;NT119.sp=0;NT119.on=0;}nt119Hud();}catch(e){}},250);
+/* taxi straight to the GPS target */
+function nw119(){let n=S.bal;try{n=netWorth();}catch(e){}return Math.max(0,isFinite(n)?n:S.bal);}
+function tx119Fare(){const d=gp107Dist();const b=Math.max(5e3,nw119()*.0002);return Number((Math.max(2000,d*b/1000)).toPrecision(2));}
+/* event rewards follow your own fortune, not the richest tycoon */
+ev118Reward=function(){const b=Math.max(2e4,nw119()*.0005);const rain=wx&&(wx.id==='hujan'||wx.id==='badai');return {c:Number((b*(rain?1.5:1)).toPrecision(3)),d:rain?5:3,rain};};
+XA.xTx119=()=>{const t=GP107.t;if(!t)return;const f=tx119Fare();if(!XS().vip&&!xPay(f))return;const go=()=>{if(t.k!=null&&typeof zoneGo==='function'&&gp107Walk(t.k)){zoneGo(t.k,'🚕 Taksi');}else tpTo(t.x,t.z+2,0);};travelFxSafe('🚕','Taksi',`Menuju ${t.n}${XS().vip?' (gratis, Black Card)':' · '+zKC(f)}`,go);};
+gp107Tick=(f=>function(){const r=f.apply(this,arguments);try{const p=GP107.pill;if(p&&GP107.t&&p.style.display!=='none'&&!p.querySelector('[data-tx]')&&gp107Dist()>150){p.insertAdjacentHTML('beforeend',` <button data-tx="1" style="margin-left:6px;border:0;border-radius:10px;background:#ffd25f;font:700 12px Fredoka,sans-serif;padding:3px 8px">🚕 Taksi</button>`);}
+  if(p&&!p.__tx119){p.__tx119=1;p.addEventListener('click',e=>{if(e.target.closest('[data-tx]')){e.stopPropagation();XA.xTx119();}},true);}}catch(e){}return r;})(gp107Tick);
+try{NEW82.unshift(['🚗','Nyetir lebih seru','Speedometer & odometer saat nyetir, tombol 🔥 NITRO (3 isi, terisi lagi tiap menit, tombol N di keyboard), lampu depan menyala malam hari, peringatan bensin tipis yang langsung mengarahkan GPS ke SPBU, dan tombol 🚕 Taksi di GPS untuk langsung sampai tujuan.','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
