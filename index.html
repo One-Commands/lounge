@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v124';
+const GAME_VER='v125';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -12971,7 +12971,7 @@ XA.xAt122Sel=id=>{AT122.sel=id;AT122.tab='kd';try{phoneRender();}catch(e){}};
 XA.xAt122Tab=t=>{AT122.tab=t;if(t!=='kd')AT122.sel=null;try{phoneRender();}catch(e){}};
 xView('atlas122',{t:'Atlas Kerajaan',s:'Kerajaan',ic:'🗺️',bg:'linear-gradient(135deg,#5b3fa6,#d8a648)',r:()=>{
   const tabs=[['rank','🏆 Peringkat'],['perang','⚔️ Perang'],['gelar','🎖️ Gelar']];
-  const tb=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px">${tabs.map(([k,l])=>xB('xAt122Tab',k,l,AT122.tab===k?'go':'small')).join('')}</div>`;
+  const tb=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px">${tabs.map(([k,l])=>xB('xAt122Tab',k,l,(AT122.tab===k?'go':'small')+' t125')).join('')}</div>`;
   if(AT122.tab==='kd'&&AT122.sel)return `${xB('xAt122Tab','rank','‹ Semua kerajaan')}<div style="height:8px"></div>`+at122Kd(AT122.sel);
   const R=at122Rows();
   if(AT122.tab==='perang'){const W=WS().wars||[],H=(WS().hist||[]).slice(-5).reverse();
@@ -13045,6 +13045,10 @@ try{if(navigator.getBattery)navigator.getBattery().then(b=>{PF124.bat=b;const ch
 openSettings=(f=>function(){const r=f.apply(this,arguments);setTimeout(()=>{try{const box=document.querySelector('.modal .setg');if(!box||document.getElementById('pf124'))return;const s=document.createElement('section');s.className='setg';s.id='pf124';
   const B=PF124.bat;s.innerHTML=`<h4>Performa</h4><p class="muted">Draw call terakhir: ${renderer.info.render.calls} · objek digabung v124: ${PF124.saved}${B?` · baterai ${Math.round(B.level*100)}%${B.charging?' (mengisi)':''}`:''}. Timer tampilan berhenti saat aplikasi di latar belakang.</p>`;box.parentNode.appendChild(s);}catch(e){}},60);return r;})(openSettings);
 try{NEW82.unshift(['⚡','Lebih ringan','Lampu gantung dan bohlam roda keberuntungan di kasino digabung (sekitar 700 objek gambar lebih sedikit), timer tampilan berhenti saat aplikasi di latar belakang, dan saran mode Hemat baterai kalau baterai HP di bawah 20%. Info performa ada di Pengaturan.','baru82']);}catch(e){}
+
+/* ================= v125: polesan & sapu bug — tombol tab sama tinggi, cek otomatis 81 aplikasi tanpa NaN/undefined/notasi e ================= */
+try{const st=document.createElement('style');st.textContent='button.t125{min-height:44px;height:44px;padding:0 8px;font-size:14px;margin:0}';document.head.appendChild(st);}catch(e){}
+try{NEW82.unshift(['🧹','Polesan v125','Semua 81 aplikasi HP dicek otomatis: tidak ada angka rusak (NaN, undefined, notasi e). Tombol tab Atlas Kerajaan dirapikan. Tidak ada error saat pindah kota, kerajaan, rumah, dan jalan tol.','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
