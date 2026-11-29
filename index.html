@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v122';
+const GAME_VER='v123';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -12989,6 +12989,35 @@ try{warStart=(f=>function(a,b){const n0=WS().wars.length;const r=f.apply(this,ar
   if(hit.length)setTimeout(()=>{try{logLine('sys',null,`🗺️ Perang ini menyentuh ${hit.map(kdN).join(' & ')}, tempat kamu punya villa atau reputasi. Cek Atlas Kerajaan.`,'lose');}catch(e){}},2800);}}catch(e){}return r;})(warStart);}catch(e){}
 try{DK116.push(['atlas','🗺️','Atlas',()=>{AT122.tab='rank';AT122.sel=null;xOpen('atlas122');}]);}catch(e){}
 try{NEW82.unshift(['🗺️','Atlas Kerajaan','Aplikasi baru: peringkat kekuatan 10 kerajaan, raja yang berkuasa, wilayah, perang aktif dengan favoritnya, dan reputasimu di tiap kerajaan (berapa lagi ke gelar berikutnya). Ketuk kerajaan untuk detail dan tombol langsung ke istana, misi, dagang, dan villa. Ada peringatan kalau perang baru menyentuh kerajaan tempat asetmu.','baru82']);}catch(e){}
+
+/* ================= v123: Keluarga & sosial — Agenda Keluarga (pasangan, anak, ulang tahun teman & anak, teman yang lama tak disapa), Sapa Semua sekali tekan, kado ulang tahun, pengingat harmoni rendah & anak siap sekolah ================= */
+function ag123(){const s=PF.ag123=PF.ag123||{bd:{},ka:{},warn:0};s.bd=s.bd||{};s.ka=s.ka||{};return s;}
+function ag123Hash(n){let h=7;for(const c of String(n))h=(h*31+c.charCodeAt(0))>>>0;return h;}
+function ag123Day(n){return 1+ag123Hash(n)%28;}
+function ag123Fr(){let L=[];try{L=frList().map(r=>{const f=frOf(r.n);return {n:r.n,pt:f.pt,lv:frLv(f.pt),hi:f.t.hi||0,day:ag123Day(r.n)};});}catch(e){}return L;}
+function ag123Bd(){const d=new Date().getDate(),L=ag123Fr();return L.map(f=>{let dd=f.day-d;if(dd<0)dd+=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate();return Object.assign(f,{dd});}).sort((a,b)=>a.dd-b.dd);}
+XA.xAg123Hi=()=>{const L=ag123Fr();let n=0;L.forEach(f=>{if(Date.now()-f.hi>=300000){const F=frOf(f.n);F.t.hi=Date.now();frGain(f.n,2);n++;}});
+  if(!n){showResult('👋 Semua teman sudah kamu sapa barusan. Coba lagi 5 menit lagi.');return;}try{socLog('👋',`Menyapa ${n} teman sekaligus.`);SFX.pop();}catch(e){}showResult(`👋 Menyapa ${n} teman<br><small>pertemanan masing-masing +2</small>`);savePF();try{phoneRender();}catch(e){}};
+XA.xAg123Kado=n=>{const s=ag123(),k=xToday();if(s.bd[n]===k){showResult('🎂 Kado sudah diberikan hari ini.');return;}const c=socCost(1);if(S.bal<c){showResult('Koin kurang');return;}S.bal-=c;s.bd[n]=k;const p=frGain(n,15);
+  try{socLog('🎂',`Kado ulang tahun untuk ${n} (${zKC(c)}). Pertemanan ${Math.round(p)}.`,'up');SFX.coin();}catch(e){}logLine('sys',null,`🎂 Kamu memberi kado ulang tahun untuk ${n}. Pertemanan +15.`,'win');savePF();try{phoneRender();}catch(e){}};
+XA.xAg123Open=id=>{if(id==='sosial'){try{closePhone();}catch(e){}openSocWin('teman');}else xOpen(id);};
+function ag123Bar(v,c){return `<div style="height:8px;border-radius:4px;background:#e7dcc4;overflow:hidden;min-width:80px"><div style="height:100%;width:${Math.max(0,Math.min(100,v))}%;background:${c}"></div></div>`;}
+xView('agenda123',{t:'Agenda Keluarga',s:'Agenda',ic:'📅',bg:'linear-gradient(135deg,#ff8fb1,#ffd25f)',r:()=>{const D=dyS(),s=ag123(),B=ag123Bd(),today=B.filter(f=>f.dd===0),soon=B.filter(f=>f.dd>0&&f.dd<=7),idle=ag123Fr().filter(f=>Date.now()-f.hi>864e5).sort((a,b)=>b.pt-a.pt);
+  const sp=D.sp?`<div class="row"><span>💞 ${esc(D.sp.n)}</span><span style="display:flex;gap:6px;align-items:center">${ag123Bar(D.sp.har,D.sp.har<40?'#d8435b':'#e05a8a')}<small>${Math.round(D.sp.har)}</small></span></div>`:`<div class="row"><span>Belum menikah</span><span>cari pasangan di app Dinasti</span></div>`;
+  const kids=D.kids.map(k=>{let st=['👶','Bayi'],a=0;try{st=dyStage(k);a=dyAge(k);}catch(e){}return `<div class="row"><span>${st[0]} ${esc(k.n)}</span><span>${a} th · ${st[1]}${!k.edu&&a>=6?' · <span style="color:#c0392b;font-weight:700">siap sekolah</span>':''}</span></div>`;}).join('');
+  const frRow=(f,btn)=>`<div class="asset" style="display:flex;box-sizing:border-box;width:100%;text-align:left"><div class="nm"><b>${f.lv[0]} ${esc(f.n)}</b><small>${f.lv[1]} · pertemanan ${Math.round(f.pt)}${f.dd>0?` · ultah ${f.dd} hari lagi`:''}</small></div><div class="px">${btn||''}</div></div>`;
+  return `<div class="wallet"><small>${esc(D.fam||'Keluarga')}</small><b>📅 Agenda hari ini</b>${sp}${kids||'<div class="row"><span>Anak</span><span>belum ada</span></div>'}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0">${xB('xAg123Hi','','👋 Sapa semua teman','go')}${xB('xAg123Open','sosial','🤝 Buka Sosial')}</div>
+  ${D.sp&&D.sp.har<40?`<p class="muted" style="color:#c0392b">Harmoni ${esc(D.sp.n)} rendah. Beri hadiah di app Dinasti atau undang teman makan malam di rumah.</p>`:''}
+  <div class="thd">🎂 Ulang tahun hari ini</div>${today.length?today.map(f=>frRow(f,s.bd[f.n]===xToday()?'<small>✅ kado terkirim</small>':xB('xAg123Kado',f.n,'🎁 Kado (+15)','go'))).join(''):'<p class="muted">Tidak ada yang berulang tahun hari ini.</p>'}
+  ${soon.length?`<div class="thd">📆 Minggu ini</div>`+soon.slice(0,6).map(f=>frRow(f)).join(''):''}
+  ${idle.length?`<div class="thd">💤 Lama tak disapa (lebih dari sehari)</div>`+idle.slice(0,6).map(f=>frRow(f)).join(''):''}`;}});
+/* reminders: kid birthdays (game years), spouse harmony low, birthdays today — checked every 2 minutes */
+setInterval(()=>{try{if(!started)return;const D=dyS(),s=ag123();D.kids.forEach(k=>{const a=dyAge(k),o=s.ka[k.n];if(o!=null&&a>o){logLine('sys',null,`🎂 ${k.n} berulang tahun ke-${a}!${a===6&&!k.edu?' Sudah bisa sekolah, daftarkan di app Dinasti.':''}`,'win');}s.ka[k.n]=a;});
+  if(D.sp&&D.sp.har<30&&Date.now()-(s.warn||0)>36e5){s.warn=Date.now();logLine('sys',null,`💔 Harmoni dengan ${D.sp.n} tinggal ${Math.round(D.sp.har)}. Cek Agenda Keluarga.`,'lose');}
+  const k=xToday();if(s.bdn!==k){s.bdn=k;const T=ag123Bd().filter(f=>f.dd===0);if(T.length)logLine('sys',null,`🎂 Hari ini ulang tahun ${T.map(f=>f.n).slice(0,3).join(', ')}${T.length>3?'…':''}. Kirim kado di Agenda Keluarga.`,'win');}}catch(e){}},120000);
+try{DK116.push(['agenda','📅','Agenda',()=>xOpen('agenda123')]);}catch(e){}
+try{NEW82.unshift(['📅','Agenda Keluarga','Aplikasi baru: pasangan & harmoni, anak (umur, tahap, siap sekolah), ulang tahun teman hari ini dan minggu ini dengan kado +15 pertemanan, teman yang lama tak disapa, dan tombol 👋 Sapa Semua sekali tekan. Ada pengingat ulang tahun anak dan harmoni rendah.','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
