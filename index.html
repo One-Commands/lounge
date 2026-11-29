@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v123';
+const GAME_VER='v124';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -13018,6 +13018,33 @@ setInterval(()=>{try{if(!started)return;const D=dyS(),s=ag123();D.kids.forEach(k
   const k=xToday();if(s.bdn!==k){s.bdn=k;const T=ag123Bd().filter(f=>f.dd===0);if(T.length)logLine('sys',null,`🎂 Hari ini ulang tahun ${T.map(f=>f.n).slice(0,3).join(', ')}${T.length>3?'…':''}. Kirim kado di Agenda Keluarga.`,'win');}}catch(e){}},120000);
 try{DK116.push(['agenda','📅','Agenda',()=>xOpen('agenda123')]);}catch(e){}
 try{NEW82.unshift(['📅','Agenda Keluarga','Aplikasi baru: pasangan & harmoni, anak (umur, tahap, siap sekolah), ulang tahun teman hari ini dan minggu ini dengan kado +15 pertemanan, teman yang lama tak disapa, dan tombol 👋 Sapa Semua sekali tekan. Ada pengingat ulang tahun anak dan harmoni rendah.','baru82']);}catch(e){}
+
+/* ================= v124: Performa & baterai — gabung mesh lampu gantung & bohlam roda (kasino ~700 objek lebih sedikit), jeda timer UI saat tab tersembunyi, saran hemat baterai saat baterai HP lemah, info performa di Pengaturan ================= */
+const PF124={done:0,saved:0,bat:null,warned:0};
+function mg124(g){const bins=new Map();g.children.forEach(o=>{if(!o.isMesh||o.isInstancedMesh||o.children.length||!o.visible)return;const m=o.material;if(!m||Array.isArray(m)||!m.isMeshBasicMaterial||m.map)return;const ge=o.geometry;if(!ge||!ge.attributes||!ge.attributes.position)return;
+    const k=m.color.getHex()+'|'+(m.transparent?1:0)+'|'+m.opacity+'|'+m.side;let b=bins.get(k);if(!b){b={m,list:[]};bins.set(k,b);}b.list.push(o);});
+  g.updateMatrixWorld(true);const gInv=new THREE.Matrix4().copy(g.matrixWorld).invert(),mw=new THREE.Matrix4(),v=new THREE.Vector3();let saved=0;
+  bins.forEach(b=>{if(b.list.length<2)return;let nv=0,ni=0;b.list.forEach(o=>{const ge=o.geometry;nv+=ge.attributes.position.count;ni+=ge.index?ge.index.count:ge.attributes.position.count;});
+    const P=new Float32Array(nv*3),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
+    b.list.forEach(o=>{const ge=o.geometry,p=ge.attributes.position;mw.multiplyMatrices(gInv,o.matrixWorld);
+      for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(mw);P[(vo+i)*3]=v.x;P[(vo+i)*3+1]=v.y;P[(vo+i)*3+2]=v.z;}
+      if(ge.index){const ix=ge.index.array;for(let i=0;i<ix.length;i++)I[io++]=ix[i]+vo;}else{for(let i=0;i<p.count;i++)I[io++]=i+vo;}vo+=p.count;});
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setIndex(new THREE.BufferAttribute(I,1));G.computeBoundingSphere();
+    const M=new THREE.Mesh(G,b.m);M.renderOrder=b.list[0].renderOrder;g.add(M);b.list.forEach(o=>{g.remove(o);});saved+=b.list.length-1;});
+  return saved;}
+function pf124Merge(){if(PF124.done)return;PF124.done=1;let n=0;try{scene.children.forEach(c=>{if(!c.isGroup||c.userData.mg124)return;let cr=0,bulb=0;c.children.forEach(o=>{const m=o.material;if(!o.isMesh||!m||!m.isMeshBasicMaterial)return;const h=m.color.getHex();if(h===0xfff2cc&&m.transparent)cr++;if(h===0xfffbe0)bulb++;});
+    if(cr>=8||bulb>=8){c.userData.mg124=1;n+=mg124(c);}});}catch(e){console.error('v124',e);}PF124.saved=n;try{KCULL.L=null;}catch(e){}}
+setTimeout(function t124(){if(typeof started!=='undefined'&&started)pf124Merge();else setTimeout(t124,1500);},2500);
+/* pause short UI timers while the tab is hidden (rendering already stops; this saves the rest) */
+try{const _si=window.setInterval;window.setInterval=function(f,ms){if(typeof f==='function'&&(ms||0)<3000){const g=f;return _si.call(window,function(){if(document.hidden)return;return g.apply(this,arguments);},ms);}return _si.apply(window,arguments);};}catch(e){}
+/* low battery: suggest battery-saver graphics once per session */
+try{if(navigator.getBattery)navigator.getBattery().then(b=>{PF124.bat=b;const chk=()=>{try{if(PF124.warned||!started||b.charging||b.level>.2||SET.gfx==='hemat')return;PF124.warned=1;
+  logLine('sys',null,`🔋 Baterai HP tinggal ${Math.round(b.level*100)}%. Buka Pengaturan dan pilih grafis "Hemat baterai" supaya lebih awet.`,'lose');banner('🔋 Baterai lemah<small>Coba mode Hemat baterai di Pengaturan</small>','',2600);}catch(e){}};
+  b.addEventListener('levelchange',chk);b.addEventListener('chargingchange',chk);setTimeout(chk,8000);}).catch(()=>{});}catch(e){}
+/* performance info in Settings */
+openSettings=(f=>function(){const r=f.apply(this,arguments);setTimeout(()=>{try{const box=document.querySelector('.modal .setg');if(!box||document.getElementById('pf124'))return;const s=document.createElement('section');s.className='setg';s.id='pf124';
+  const B=PF124.bat;s.innerHTML=`<h4>Performa</h4><p class="muted">Draw call terakhir: ${renderer.info.render.calls} · objek digabung v124: ${PF124.saved}${B?` · baterai ${Math.round(B.level*100)}%${B.charging?' (mengisi)':''}`:''}. Timer tampilan berhenti saat aplikasi di latar belakang.</p>`;box.parentNode.appendChild(s);}catch(e){}},60);return r;})(openSettings);
+try{NEW82.unshift(['⚡','Lebih ringan','Lampu gantung dan bohlam roda keberuntungan di kasino digabung (sekitar 700 objek gambar lebih sedikit), timer tampilan berhenti saat aplikasi di latar belakang, dan saran mode Hemat baterai kalau baterai HP di bawah 20%. Info performa ada di Pengaturan.','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
