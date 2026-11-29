@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v108';
+const GAME_VER='v109';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -12552,6 +12552,41 @@ function tr108City(){if(TR108.city||!cityGrp||!roadSeg.list)return;TR108.city=1;
 xTick=(f=>function(dt){const r=f.apply(this,arguments);try{if(started&&you){dt=Math.min(dt||.016,.1);tr108Hw();tr108HwTick(dt);tr108Gb();tr108GbTick(dt);}}catch(e){}return r;})(xTick);
 setTimeout(function t108(){if(!started||!cityGrp||!roadSeg.list){setTimeout(t108,1500);return;}setTimeout(()=>{try{tr108City();}catch(e){console.error('tr108',e);}},9000);},2000);
 try{NEW82.unshift(['🚗','Lalu lintas hidup','Mobil, bus dan truk melaju di Jalan Raya Lintas Permata, jembatan antarpulau, Jembatan Agung kerajaan dan jalan-jalan baru kota. Mereka melambat dan berhenti kalau kamu di depannya.','baru82']);}catch(e){}
+
+/* ================= v109: Cadangan otomatis — progres disimpan ke cadangan tiap 10 menit (6 terakhir + 1 per hari selama 7 hari), juga sebelum redenominasi dan sebelum memuat data lain; bisa dipulihkan dari Setting; kalau data rusak saat dibuka, game menawarkan cadangan terakhir ================= */
+const BK109={db:null,list:[],last:'',busy:0,MAX_RECENT:6,DAYS:7};
+function bk109Db(){if(BK109.db)return BK109.db;BK109.db=new Promise((ok,no)=>{try{const r=indexedDB.open('lounge-bk',1);r.onupgradeneeded=()=>{r.result.createObjectStore('b',{keyPath:'id'});};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);}catch(e){no(e);}});return BK109.db;}
+async function bk109Tx(mode,fn){const db=await bk109Db();return new Promise((ok,no)=>{const t=db.transaction('b',mode),s=t.objectStore('b');let out;const r=fn(s);if(r)r.onsuccess=()=>{out=r.result;};t.oncomplete=()=>ok(out);t.onerror=()=>no(t.error);});}
+async function bk109All(){try{const a=await bk109Tx('readonly',s=>s.getAll());BK109.list=(a||[]).map(x=>({id:x.id,t:x.t,why:x.why,ver:x.ver,nw:x.nw,era:x.era||0,kb:Math.round((x.z||'').length/1024)})).sort((a,b)=>b.t-a.t);}catch(e){BK109.list=[];}return BK109.list;}
+function bk109Ok(){try{return typeof S.bal==='number'&&isFinite(S.bal)&&PF&&typeof PF==='object'&&!window.__noSave;}catch(e){return false;}}
+async function bk109Make(why,force){if(BK109.busy||!started||!bk109Ok())return false;BK109.busy=1;try{const o=accBlob();const raw=JSON.stringify(o);const sig=raw.length+':'+Math.round(S.bal/1e3)+':'+(PF.era|0);if(!force&&sig===BK109.last)return false;BK109.last=sig;
+    const z=await zipStr(raw);let nw=0;try{nw=netWorth();}catch(e){}const t=Date.now();await bk109Tx('readwrite',s=>s.put({id:'b'+t,t,why:why||'Otomatis',ver:GAME_VER,nw,era:PF.era|0,z}));await bk109Prune();return true;}
+  catch(e){console.error('bk109',e);return false;}finally{BK109.busy=0;}}
+/* keep the newest few, plus the newest of each of the last 7 days */
+async function bk109Prune(){const L=await bk109All(),keep=new Set(),days=new Set();L.slice(0,BK109.MAX_RECENT).forEach(b=>keep.add(b.id));
+  L.forEach(b=>{const d=new Date(b.t).toDateString();if(!days.has(d)&&days.size<BK109.DAYS){days.add(d);keep.add(b.id);}});L.filter(b=>/sebelum/i.test(b.why)).slice(0,3).forEach(b=>keep.add(b.id));
+  const del=L.filter(b=>!keep.has(b.id));if(del.length)await bk109Tx('readwrite',s=>{del.forEach(b=>s.delete(b.id));return null;});await bk109All();}
+async function bk109Restore(id){try{const x=await bk109Tx('readonly',s=>s.get(id));if(!x)throw new Error('none');await bk109Make('Sebelum dipulihkan',true);const o=JSON.parse(await unzipStr(x.z));if(!o||!o['lounge-vegas-hp'])throw new Error('bad');accApplyBlob(o,'dari cadangan '+bk109When(x.t));}catch(e){console.error(e);showResult('Cadangan ini rusak, coba yang lain.');}}
+function bk109When(t){const d=new Date(t),n=new Date(),hm=d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});if(d.toDateString()===n.toDateString())return 'hari ini '+hm;const y=new Date(n-864e5);if(d.toDateString()===y.toDateString())return 'kemarin '+hm;return d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+' '+hm;}
+function bk109NW(b){try{if(!b.nw)return '';const e=era102();const d=(b.era||0)-e;if(d===0)return balS(b.nw);return d<0?'era lama':'era baru';}catch(e){return '';}}
+/* backups before risky moments */
+try{redenom=(f=>function(){try{bk109Make('Sebelum redenominasi',true);}catch(e){}return f.apply(this,arguments);})(redenom);}catch(e){}
+accApplyBlob=(f=>function(o,why){if(!/cadangan/.test(why||'')&&started&&bk109Ok()){const a=arguments,me=this;bk109Make('Sebelum memuat data lain',true).finally(()=>f.apply(me,a));return;}return f.apply(this,arguments);})(accApplyBlob);
+setInterval(()=>{try{if(started&&!document.hidden)bk109Make('Otomatis');}catch(e){}},600000);
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden&&started)bk109Make('Otomatis');}catch(e){}});
+/* settings section */
+function bk109Html(){const L=BK109.list;return `<h4>🛟 Cadangan otomatis</h4><p class="muted">Progres dicadangkan otomatis tiap 10 menit, sebelum redenominasi, dan sebelum memuat data lain. Disimpan di browser ini.</p>
+  ${L.length?L.map(b=>`<div class="srow" style="justify-content:space-between;align-items:center;gap:6px;border-bottom:1px dashed #d8cba8;padding:4px 0"><span style="font-size:13px;flex:1 1 auto"><b>${bk109When(b.t)}</b> · ${esc(b.why)}<br><small class="muted">${esc(b.ver||'')}${bk109NW(b)?' · '+bk109NW(b):''} · ${b.kb} KB</small></span><button class="pbtn" style="flex:0 0 auto;width:auto;min-width:96px" data-bk="${b.id}">Pulihkan</button></div>`).join(''):'<p class="muted">Belum ada cadangan.</p>'}
+  <div class="srow"><button class="pbtn" id="bkNow">Cadangkan sekarang</button></div>`;}
+function bk109Inject(el){if(!el||el.querySelector('#bk109'))return;const code=el.querySelector('#sCode');const sec=code&&code.closest('section');if(!sec)return;const s=document.createElement('section');s.className='setg';s.id='bk109';s.innerHTML=bk109Html();sec.after(s);bk109Bind(s);}
+function bk109Bind(s){const re=()=>{s.innerHTML=bk109Html();bk109Bind(s);};s.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Yakin? Ketuk lagi';b.style.background='#d8435b';b.style.color='#fff';setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.textContent='Pulihkan';b.style.background='';b.style.color='';}},4000);return;}bk109Restore(b.dataset.bk);});
+  const n=s.querySelector('#bkNow');if(n)n.onclick=async()=>{n.disabled=true;n.textContent='Menyimpan…';await bk109Make('Manual',true);await bk109All();re();};}
+openSettings=(f=>function(){const r=f.apply(this,arguments);try{const el=modal&&modal.el;if(el){bk109All().then(()=>bk109Inject(el));new MutationObserver(()=>{if(!el.querySelector('#bk109')&&BK109.list)bk109Inject(el);}).observe(el,{childList:true,subtree:true});}}catch(e){console.error('bk109ui',e);}return r;})(openSettings);
+/* on start: first backup soon; if the save looks broken, offer the newest healthy backup */
+setTimeout(function b109(){if(!started){setTimeout(b109,1500);return;}setTimeout(async()=>{try{await bk109All();const bad=!(typeof S.bal==='number'&&isFinite(S.bal))||S.bal<=-1e290;
+  if(bad&&BK109.list.length){const b=BK109.list[0];xModal('🛟 Data bermasalah',(body)=>{body.innerHTML=`<p>Saldo terlihat rusak. Pulihkan cadangan terakhir (<b>${bk109When(b.t)}</b>)?</p><div class="bk"><button class="p" id="bkY">Pulihkan</button><button id="bkN">Nanti</button></div>`;body.querySelector('#bkY').onclick=()=>bk109Restore(b.id);body.querySelector('#bkN').onclick=()=>closeGame();});}
+  else bk109Make('Otomatis');}catch(e){console.error('b109',e);}},20000);},2000);
+try{NEW82.unshift(['🛟','Cadangan otomatis','Progresmu dicadangkan otomatis tiap 10 menit, sebelum redenominasi dan sebelum memuat data lain. Buka ⚙️ Setting → Cadangan otomatis untuk memulihkan.','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
