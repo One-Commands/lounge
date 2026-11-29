@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v120';
+const GAME_VER='v121';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -12919,6 +12919,30 @@ xView('kasino120',{t:'Statistik Kasino',s:'Statistik',ic:'🎲',bg:'linear-gradi
 XA.xCs120L=p=>{cs120S().lim=+p;CS120.sess.warn=0;savePF();phoneRender();};
 try{DK116.push(['kasino','🎲','Statistik Kasino',()=>xOpen('kasino120')]);}catch(e){}
 try{NEW82.unshift(['🎲','Statistik Kasino','Aplikasi baru: catatan tiap permainan (menang, kalah, untung bersih, menang terbesar, rekor beruntun), 8 pencapaian kasino berhadiah 💎, dan Batas Main per sesi yang mengingatkan kalau rugi sudah besar.','baru82']);}catch(e){}
+
+/* ================= v121: Properti & bisnis — aplikasi Ringkasan Properti (semua jenis aset properti & bisnis dalam satu daftar: jumlah, nilai, porsi, yang terbesar), Tagih Semua Kas dari jauh (biaya 10%, gratis kalau area punya manajer), pengingat kas penuh di dok ================= */
+function pr121Rows(){const b=bizS(),R=[];const add=(ic,n,cnt,v,note)=>{if(cnt>0||v>0)R.push({ic,n,cnt,v:isFinite(v)?v:0,note:note||''});};
+  try{add('🏪','Kios Pasar',KIOSKS.filter(k=>b.k[k.id]).length,KIOSKS.reduce((s,k)=>s+(b.k[k.id]?k.p*.7:0),0),'untung 5%/hari');}catch(e){}
+  try{add('🏬','Unit Mall',MUNITS.filter(u=>b.m[u.id]).length,MUNITS.reduce((s,u)=>s+(b.m[u.id]?u.p*.7:0),0),'untung 4%/hari');}catch(e){}
+  try{const ids=Object.keys(b.h||{});add('🏡','Villa Perumahan Elite',ids.length,ids.reduce((s,id)=>s+b.h[id].v*.9,0),ids.filter(id=>b.h[id].ten).length+' disewa');}catch(e){}
+  try{add('🏙️','Permata Residence',Object.keys(aptS().r||{}).length,aptVal(),'unit apartemen');}catch(e){}
+  try{const mine=MEGA.filter(M=>megaS(M).me);add('🏨','Properti besar',mine.length,megaVal(),mine.slice(0,3).map(M=>M.n).join(', ')+(mine.length>3?'…':''));}catch(e){}
+  try{const K=kavS();add('🏗️','Kavling Cakrawala',Object.keys(K).length,kavVal(),'');}catch(e){}
+  try{const K=kv111S();add('🏗️','Kavling Kota',Object.keys(K).length,Object.values(K).reduce((s,x)=>s+kv111Val(x),0),'+'+balS(Object.values(K).reduce((s,x)=>s+kv111Inc(x),0))+'/menit');}catch(e){}
+  try{const s=PF.vl88;if(s){const L=Object.values(s.v||{});add('🏰','Villa Kerajaan',L.length,L.reduce((t,x)=>t+x.p*.9+x.p*.3*(x.lv*(x.lv-1)/2)*.6,0),'disewa turis');}}catch(e){}
+  try{const A=al81();add('✈️','Maskapai',(A.fl||[]).length,(A.fl||[]).reduce((t,p)=>t+p.c*.6,0),'pesawat');}catch(e){}
+  return R.sort((a,b)=>b.v-a.v);}
+function tg121(){const b=bizS(),out=[];for(const ar in AREAS){const v=Math.floor((b.reg||{})[ar]||0);if(v>0)out.push({ar,v,free:!!(b.mgr||{})[ar]});}return out;}
+XA.xTg121=()=>{const L=tg121();if(!L.length){showResult('🧾 Semua kas sudah kosong.');return;}let got=0,fee=0;const b=bizS();L.forEach(x=>{const f=x.free?0:Math.floor(x.v*.1);b.reg[x.ar]=0;S.bal+=x.v-f;b.earn=(b.earn||0)+x.v-f;got+=x.v-f;fee+=f;});
+  try{SFX.coin();}catch(e){}logLine('sys',null,`🧾 Tagih semua kas dari ${L.length} area: +${balS(got)}${fee?` (biaya kurir ${balS(fee)})`:''}.`,'win');showResult(`🧾 Kas terkumpul<br>+${balS(got)}${fee?`<br><small>biaya kurir 10%: ${balS(fee)}</small>`:''}`);save();savePF();try{render();refreshPads();phoneRender();}catch(e){}};
+xView('properti121',{t:'Ringkasan Properti',s:'Properti',ic:'🏘️',bg:'linear-gradient(135deg,#1f9d55,#d8a648)',r:()=>{const R=pr121Rows(),tot=R.reduce((s,r)=>s+r.v,0),T=tg121(),kas=T.reduce((s,x)=>s+x.v,0);
+  return `<div class="wallet"><small>Nilai semua properti & bisnis</small><b>${balS(tot)}</b><div class="row"><span>Jenis aset</span><span>${R.length}</span></div><div class="row"><span>Kas belum diambil</span><span>${balS(kas)} di ${T.length} area</span></div></div>
+  ${T.length?`<div class="srow">${xB('xTg121','','🧾 Tagih semua kas'+(T.some(x=>!x.free)?' (biaya 10% area tanpa manajer)':''),'small p')}</div>`:''}
+  <div class="thd">Rincian</div>${R.length?R.map(r=>`<div class="bzr"><span>${r.ic} ${r.n}<small>${r.cnt} aset${r.note?' · '+esc(r.note):''} · ${tot?(r.v/tot*100).toFixed(1).replace('.',','):0}%</small></span><em style="color:#1f6b3a">${balS(r.v)}</em></div>`).join(''):'<p class="muted">Belum punya properti. Coba Kavling Kota atau Pasar Kios.</p>'}`;}});
+try{DK116.push(['properti','🏘️','Properti',()=>xOpen('properti121')],['tagih','🧾','Tagih Kas',()=>XA.xTg121()]);}catch(e){}
+/* dock badge on the ⚡ button when a cash register is full */
+setInterval(()=>{try{const b=bizS();let full=0;for(const ar in AREAS){const v=(b.reg||{})[ar]||0;if(v>0&&v>=regCap(ar)*.99)full++;}const el=document.querySelector('#dk116 [data-dk="tagih"]');if(el)el.style.boxShadow=full?'0 0 0 3px #d8435b':'';}catch(e){}},5000);
+try{NEW82.unshift(['🏘️','Ringkasan Properti','Aplikasi baru: semua properti & bisnismu dalam satu daftar (kios, mall, villa, apartemen, properti besar, kavling, villa kerajaan, maskapai) dengan nilai dan porsinya. Tombol 🧾 Tagih Semua Kas dari jauh (gratis di area yang punya manajer, 10% kalau tanpa manajer).','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
