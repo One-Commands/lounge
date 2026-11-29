@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v111';
+const GAME_VER='v112';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -12681,6 +12681,39 @@ const _bv111=bizVal;bizVal=function(){let v=_bv111.apply(this,arguments);try{con
 setTimeout(function k111(){if(!started||!cityGrp||!roadSeg.list){setTimeout(k111,1500);return;}setTimeout(()=>{try{kv111Build();}catch(e){console.error('kv111b',e);}},15000);},2000);
 try{gp107List=(f=>function(){const L=f.apply(this,arguments);try{if(KV111.pos&&!L.some(d=>/Kavling Kota/.test(d.n))){const p=KV111.pos[0];if(p)L.push({n:'🏗️ Kavling Kota',x:p[0],z:p[1]+8.5,cat:'Kota'});}}catch(e){}return L;})(gp107List);}catch(e){}
 try{NEW82.unshift(['🏗️','Kavling Kota Permata','10 tanah kosong di pinggir jalan kota dengan harga mengikuti kekayaan zaman. Bangun ruko, perkantoran atau menara kaca, tambah lantai sampai 5 tingkat, dapat penghasilan tiap menit.','baru82']);}catch(e){}
+
+/* ================= v112: Atur perabot — di dalam Rumah Keluarga tiap perabot bisa dipilih, digeser dan diputar lewat panel Atur Perabot; posisinya tersimpan ================= */
+const FA112={on:0,sel:0,items:{},el:null,t:0};
+function fa112Pos(){const H=homeS();H.pos=H.pos||{};return H.pos;}
+v44Furnish=(f=>function(){const G=INT.fur;if(!G)return f.apply(this,arguments);const H=homeS(),own=H.f,ids=Object.keys(own).filter(k=>own[k]);FA112.items={};
+  try{H.f={};f.apply(this,arguments);const base=G.children.slice();const n0=base.length;const keep=[];
+    ids.forEach(id=>{H.f={[id]:1};f.apply(this,arguments);const ch=G.children.slice(0,G.children.length-n0);if(ch.length)keep.push([id,ch]);});
+    H.f=own;while(G.children.length)G.remove(G.children[0]);base.forEach(o=>G.add(o));
+    const P=fa112Pos();keep.forEach(([id,ch])=>{const bb=new THREE.Box3();ch.forEach(o=>bb.expandByObject(o));const c=bb.getCenter(new THREE.Vector3());const piv=new THREE.Group();piv.position.set(c.x,0,c.z);G.add(piv);
+      ch.forEach(o=>{o.position.x-=c.x;o.position.z-=c.z;piv.add(o);});piv.userData={id,cx:c.x,cz:c.z};const p=P[id];if(p){piv.position.x=c.x+(p.dx||0);piv.position.z=c.z+(p.dz||0);piv.rotation.y=p.r||0;}FA112.items[id]=piv;});}
+  catch(e){H.f=own;console.error('fa112',e);return f.apply(this,arguments);}})(v44Furnish);
+function fa112Ids(){return Object.keys(FA112.items);}
+function fa112Name(id){const f=FURN.find(x=>x[0]===id);return f?f[1]+' '+f[2]:id;}
+function fa112Move(dx,dz,dr,reset){const ids=fa112Ids();if(!ids.length)return;const id=ids[FA112.sel%ids.length],piv=FA112.items[id],P=fa112Pos(),p=P[id]=P[id]||{dx:0,dz:0,r:0};
+  if(reset){p.dx=0;p.dz=0;p.r=0;}else{p.dx+=dx;p.dz+=dz;p.r=((p.r||0)+dr)%(Math.PI*2);}const X=INT.X.rumah,Z=INT.Z;
+  const nx=Math.max(X-12,Math.min(X+12,piv.userData.cx+p.dx)),nz=Math.max(Z-9,Math.min(Z+9,piv.userData.cz+p.dz));p.dx=nx-piv.userData.cx;p.dz=nz-piv.userData.cz;piv.position.x=nx;piv.position.z=nz;piv.rotation.y=p.r;
+  clearTimeout(FA112.sv);FA112.sv=setTimeout(()=>{try{savePF();}catch(e){}},800);}
+function fa112Panel(){let el=FA112.el;if(!FA112.on){if(el)el.style.display='none';return;}const ids=fa112Ids();
+  if(!el){el=document.createElement('div');el.id='fa112';el.style.cssText='position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:8;background:#f6efe1;color:#2a2238;border:3px solid #2f6fd6;border-radius:16px;padding:8px 10px;font:600 13px Fredoka,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px;align-items:center;max-width:94vw';
+    ['pointerdown','touchstart','click'].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation(),{passive:ev!=='click'}));stage.appendChild(el);FA112.el=el;
+    el.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const a=b.dataset.f,n=fa112Ids().length||1,s=.5;
+      if(a==='prev')FA112.sel=(FA112.sel+n-1)%n;else if(a==='next')FA112.sel=(FA112.sel+1)%n;else if(a==='l')fa112Move(-s,0,0);else if(a==='r')fa112Move(s,0,0);else if(a==='u')fa112Move(0,-s,0);else if(a==='d')fa112Move(0,s,0);else if(a==='rot')fa112Move(0,0,Math.PI/4);else if(a==='rs')fa112Move(0,0,0,1);else if(a==='x'){FA112.on=0;}
+      try{SFX.pop&&SFX.pop();}catch(er){}fa112Panel();});}
+  el.style.display='flex';const id=ids[FA112.sel%Math.max(1,ids.length)];const btn=(a,t)=>`<button data-f="${a}" style="min-width:40px;height:38px;border-radius:10px;border:2px solid #c9b98a;background:#ffd25f;font:700 15px Fredoka,sans-serif;color:#2a2238">${t}</button>`;
+  el.innerHTML=ids.length?`<div style="display:flex;gap:6px;align-items:center">${btn('prev','◀')}<b style="min-width:150px;text-align:center">${esc(fa112Name(id))}</b>${btn('next','▶')}</div>
+    <div style="display:flex;gap:6px">${btn('l','⬅')}${btn('u','⬆')}${btn('d','⬇')}${btn('r','➡')}${btn('rot','⟳')}${btn('rs','↺ Asal')}${btn('x','✔ Selesai')}</div>`:`<span>Belum ada perabot. Beli di Katalog perabot.</span>${btn('x','Tutup')}`;}
+/* highlight the chosen piece with a gentle bob, close the panel when leaving the house */
+setInterval(()=>{try{const inHouse=you&&Math.abs(you.pos.x-INT.X.rumah)<16&&Math.abs(you.pos.z-INT.Z)<14;if(FA112.on&&!inHouse){FA112.on=0;fa112Panel();}const ids=fa112Ids(),t=performance.now()/1000;ids.forEach((id,i)=>{const p=FA112.items[id];if(p)p.position.y=FA112.on&&i===FA112.sel%ids.length?.25+Math.sin(t*6)*.12:0;});}catch(e){}},60);
+XA.xFurArr=()=>{if(modal)closeGame();FA112.on=1;FA112.sel=0;if(!(Math.abs(you.pos.x-INT.X.rumah)<16)){v44Enter('rumah');setTimeout(fa112Panel,1800);}else fa112Panel();};
+v44BuildHouse=(f=>function(){const g=f.apply(this,arguments);try{const X=INT.X.rumah,Z=INT.Z;stationAdd('fa112',X-9,Z+6,Math.PI,'Atur perabot',{useDist:2.6,verb:'Atur',btn:'ATUR',act:()=>XA.xFurArr(),ctx:()=>`<div class="ctx-head"><h3>🛠️ Atur perabot</h3><small>Geser dan putar tiap perabot sesukamu</small></div><div class="ctx-row"><button class="go" id="ctxGo">Atur (E)</button></div>`});
+  const s=new THREE.Mesh(new THREE.BoxGeometry(1.2,1,.8),mat(0x2f6fd6));s.position.set(X-9,.5,Z+7);g.add(s);}catch(e){console.error('fa112 st',e);}return g;})(v44BuildHouse);
+try{const r0=XV.rumah.r;XV.rumah.r=()=>r0().replace('<div class="thd">Katalog perabot</div>',`<div class="srow">${xB('xFurArr','','🛠️ Atur perabot','small')}</div><div class="thd">Katalog perabot</div>`);}catch(e){}
+try{NEW82.unshift(['🛠️','Atur perabot sendiri','Di Rumah Keluarga, buka 🛠️ Atur perabot: pilih perabot, geser ke mana saja dan putar. Posisinya tersimpan.','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
