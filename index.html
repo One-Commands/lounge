@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v121';
+const GAME_VER='v122';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -12943,6 +12943,52 @@ try{DK116.push(['properti','🏘️','Properti',()=>xOpen('properti121')],['tagi
 /* dock badge on the ⚡ button when a cash register is full */
 setInterval(()=>{try{const b=bizS();let full=0;for(const ar in AREAS){const v=(b.reg||{})[ar]||0;if(v>0&&v>=regCap(ar)*.99)full++;}const el=document.querySelector('#dk116 [data-dk="tagih"]');if(el)el.style.boxShadow=full?'0 0 0 3px #d8435b':'';}catch(e){}},5000);
 try{NEW82.unshift(['🏘️','Ringkasan Properti','Aplikasi baru: semua properti & bisnismu dalam satu daftar (kios, mall, villa, apartemen, properti besar, kavling, villa kerajaan, maskapai) dengan nilai dan porsinya. Tombol 🧾 Tagih Semua Kas dari jauh (gratis di area yang punya manajer, 10% kalau tanpa manajer).','baru82']);}catch(e){}
+
+/* ================= v122: Kerajaan & politik — Atlas Kerajaan (peringkat kekuatan 10 kerajaan, raja, wilayah, perang, reputasimu, villa), detail per kerajaan dengan tombol kunjungi, ringkasan perang aktif + favorit, gelar yang hampir naik, peringatan perang yang menyentuh asetmu ================= */
+const AT122={tab:'rank',sel:null};
+function at122Rows(){const w=WS(),R=[];let mx=1;KDS.forEach(([id,ic,n])=>{const s=w.k[id]||{};mx=Math.max(mx,s.pow||0);});
+  KDS.forEach(([id,ic,n])=>{const s=w.k[id]||{};let vl=0;try{vl=Object.keys((PF.vl88&&PF.vl88.v)||{}).filter(k=>k===id||k.indexOf(id)===0).length;}catch(e){}
+    let war=null;try{const v=w.wars.find(v=>v.a===id||v.b===id);if(v)war={vs:v.a===id?v.b:v.a,me:v.a===id?v.ra:v.rb,op:v.a===id?v.rb:v.ra};}catch(e){}
+    let rep=0,tit=null;try{rep=mrRep(id);tit=mrTitle(id);}catch(e){}
+    let king=false;try{const k=tkKing();king=!!(k&&k.kd===id);}catch(e){}
+    let raja='';try{raja=king?(PF.name||'Kamu'):kdRaja(id);}catch(e){}
+    R.push({id,ic,n,pow:s.pow||0,wil:s.wil||0,bar:(s.pow||0)/mx,war,rep,tit,vl,king,raja});});
+  return R.sort((a,b)=>b.pow-a.pow);}
+function at122Next(rep){try{for(const t of MR89.T)if(rep<t[0])return t;}catch(e){}return null;}
+function at122Kd(id){const r=at122Rows().find(x=>x.id===id);if(!r)return '<p class="muted">Kerajaan tidak ditemukan.</p>';const nx=at122Next(r.rep),rank=at122Rows().findIndex(x=>x.id===id)+1;
+  return `<div class="wallet"><small>${r.ic} ${esc(r.n)} · peringkat ${rank} dari ${KDS.length}</small><b>${esc(r.raja)}${r.king?' (kamu)':''}</b>
+  <div class="row"><span>Kekuatan</span><span>${fmtN122(r.pow)}</span></div><div class="row"><span>Wilayah</span><span>${r.wil} provinsi</span></div>
+  <div class="row"><span>Status</span><span>${r.war?`⚔️ perang vs ${esc(kdN(r.war.vs))} (${r.war.me}-${r.war.op})`:'🕊️ damai'}</span></div>
+  <div class="row"><span>Reputasimu</span><span>${r.rep}/100 ${r.tit?r.tit[1]+' '+esc(r.tit[2]):''}</span></div>
+  ${nx?`<div class="row"><span>Gelar berikut</span><span>${nx[1]} ${esc(nx[2])} di ${nx[0]} (kurang ${nx[0]-r.rep})</span></div>`:''}
+  <div class="row"><span>Villa milikmu</span><span>${r.vl}</span></div></div>
+  <div class="ctx-row" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${xB('xAt122Go',id,'🏰 Kunjungi istana','go')}${xB('xAt122Open','misi89','📜 Misi raja')}${xB('xAt122Open','dagang87','🐪 Dagang')}${xB('xAt122Open','villa88','🏡 Villa')}${xB('xAt122Open','perang','⚔️ Perang')}</div>
+  ${r.war?`<p class="muted">Selama perang, okupansi villa di sini turun ke 30%. Pertimbangkan mendanai pihak yang kamu dukung di aplikasi Perang.</p>`:''}`;}
+function fmtN122(v){return Math.round(v).toLocaleString('id-ID');}
+XA.xAt122Go=id=>{try{if(modal)closeGame();}catch(e){}try{closePhone();}catch(e){}try{gkEnter(id);}catch(e){showResult('Tidak bisa pergi sekarang.');}};
+XA.xAt122Open=id=>xOpen(id);
+XA.xAt122Sel=id=>{AT122.sel=id;AT122.tab='kd';try{phoneRender();}catch(e){}};
+XA.xAt122Tab=t=>{AT122.tab=t;if(t!=='kd')AT122.sel=null;try{phoneRender();}catch(e){}};
+xView('atlas122',{t:'Atlas Kerajaan',s:'Kerajaan',ic:'🗺️',bg:'linear-gradient(135deg,#5b3fa6,#d8a648)',r:()=>{
+  const tabs=[['rank','🏆 Peringkat'],['perang','⚔️ Perang'],['gelar','🎖️ Gelar']];
+  const tb=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px">${tabs.map(([k,l])=>xB('xAt122Tab',k,l,AT122.tab===k?'go':'small')).join('')}</div>`;
+  if(AT122.tab==='kd'&&AT122.sel)return `${xB('xAt122Tab','rank','‹ Semua kerajaan')}<div style="height:8px"></div>`+at122Kd(AT122.sel);
+  const R=at122Rows();
+  if(AT122.tab==='perang'){const W=WS().wars||[],H=(WS().hist||[]).slice(-5).reverse();
+    return tb+`<div class="wallet"><small>Perang aktif</small><b>${W.length}</b></div>`+(W.length?W.map(v=>{const pa=WS().k[v.a].pow+((v.merc||{}).a||0),pb=WS().k[v.b].pow+((v.merc||{}).b||0),fav=pa>=pb?v.a:v.b,pc=Math.round(Math.max(pa,pb)/(pa+pb)*100);
+      return `<div class="asset" style="display:block;box-sizing:border-box;width:100%;text-align:left"><b>${esc(kdN(v.a))} ⚔️ ${esc(kdN(v.b))}</b><br><small>Skor ronde ${v.ra}-${v.rb} · favorit ${esc(kdN(fav))} (${pc}% kekuatan)</small></div>`;}).join(''):'<p class="muted">Semua kerajaan sedang damai.</p>')
+      +(H.length?`<h4 style="margin:10px 0 4px">Riwayat terakhir</h4>`+H.map(h=>`<div class="muted" style="font-size:12px;padding:3px 0">${esc(typeof h==='string'?h:(h.msg||h.t||JSON.stringify(h)).toString().slice(0,90))}</div>`).join(''):'')
+      +`<div style="margin-top:8px">${xB('xAt122Open','perang','Buka aplikasi Perang & Diplomasi','go')}</div>`;}
+  if(AT122.tab==='gelar'){const L=R.map(r=>({r,nx:at122Next(r.rep)})).sort((a,b)=>(a.nx?a.nx[0]-a.r.rep:999)-(b.nx?b.nx[0]-b.r.rep:999));
+    return tb+`<p class="muted">Reputasi naik lewat misi raja, audiensi, dagang, dan wisata. Gelar memberi diskon jual & tamu villa lebih banyak.</p>`+L.map(({r,nx})=>`<button class="asset" data-xa="xAt122Sel" data-id="${r.id}"><div class="nm"><b>${r.ic} ${esc(r.n)}</b><small>${r.tit?r.tit[1]+' '+esc(r.tit[2]):'Belum bergelar'}${nx?` · ${nx[0]-r.rep} lagi ke ${esc(nx[2])}`:' · gelar tertinggi'}</small></div><div class="px" style="min-width:90px"><div style="height:8px;border-radius:4px;background:#e7dcc4;overflow:hidden"><div style="height:100%;width:${r.rep}%;background:#d8a648"></div></div><small style="color:#5a4a2a">${r.rep}/100</small></div></button>`).join('');}
+  const war=R.filter(r=>r.war).length,top=R[0];
+  return tb+`<div class="wallet"><small>Kerajaan terkuat</small><b>${top.ic} ${esc(top.n)}</b><div class="row"><span>Raja</span><span>${esc(top.raja)}</span></div><div class="row"><span>Sedang berperang</span><span>${war} kerajaan</span></div></div>`
+   +R.map((r,i)=>`<button class="asset" data-xa="xAt122Sel" data-id="${r.id}"><div class="nm"><b>${i+1}. ${r.ic} ${esc(r.n)}${r.king?' 👑':''}</b><small>${esc(r.raja)} · ${r.wil} wilayah${r.war?' · ⚔️ '+esc(kdN(r.war.vs)):''}${r.tit?' · '+r.tit[1]:''}${r.vl?' · 🏡'+r.vl:''}</small></div><div class="px" style="min-width:96px"><div style="height:8px;border-radius:4px;background:#e7dcc4;overflow:hidden"><div style="height:100%;width:${Math.round(r.bar*100)}%;background:${r.war?'#d8435b':'#5b3fa6'}"></div></div><small style="color:#3a2f5a">${fmtN122(r.pow)}</small></div></button>`).join('');}});
+/* warn when a new war touches a kingdom where you own villas or have reputation */
+try{warStart=(f=>function(a,b){const n0=WS().wars.length;const r=f.apply(this,arguments);try{if(WS().wars.length>n0){const hit=[a,b].filter(k=>{let v=false;try{v=Object.keys((PF.vl88&&PF.vl88.v)||{}).some(x=>x===k||x.indexOf(k)===0);}catch(e){}return v||mrRep(k)>=20;});
+  if(hit.length)setTimeout(()=>{try{logLine('sys',null,`🗺️ Perang ini menyentuh ${hit.map(kdN).join(' & ')}, tempat kamu punya villa atau reputasi. Cek Atlas Kerajaan.`,'lose');}catch(e){}},2800);}}catch(e){}return r;})(warStart);}catch(e){}
+try{DK116.push(['atlas','🗺️','Atlas',()=>{AT122.tab='rank';AT122.sel=null;xOpen('atlas122');}]);}catch(e){}
+try{NEW82.unshift(['🗺️','Atlas Kerajaan','Aplikasi baru: peringkat kekuatan 10 kerajaan, raja yang berkuasa, wilayah, perang aktif dengan favoritnya, dan reputasimu di tiap kerajaan (berapa lagi ke gelar berikutnya). Ketuk kerajaan untuk detail dan tombol langsung ke istana, misi, dagang, dan villa. Ada peringatan kalau perang baru menyentuh kerajaan tempat asetmu.','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
