@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v103';
+const GAME_VER='v104';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -11908,7 +11908,7 @@ function cx97(){if(CX97.done||!cityGrp)return;CX97.done=1;const M=cx97Mats();con
   const tree=(g,x,z,s)=>{s=s||1;C(g,.22*s,.3*s,2.6*s,M.trunk,x,1.3*s,z,6);mesh(g,new THREE.SphereGeometry(1.7*s,6,4),M.leaf,x,3.5*s,z);mesh(g,new THREE.SphereGeometry(1.1*s,5,4),M.leaf2,x+.6*s,4.3*s,z+.3*s);};
   const lampP=(g,x,z)=>{C(g,.1,.12,5,M.pole,x,2.5,z,6);mesh(g,new THREE.SphereGeometry(.36,6,4),M.lamp,x,5.15,z);};
   const FAC=[M.glass,M.beige,M.brick,M.white,M.mint];let seed=97;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
-  const bld=(g,x,z,w,d,h,m)=>{mesh(g,cx97Box(w,h,d),m,x,h/2,z);B(g,w+.6,.6,d+.6,M.roof,x,h+.3,z);if(h>30&&rnd()<.5){B(g,w*.5,3,d*.5,M.roof,x,h+2,z);C(g,.12,.12,6,M.pole,x,h+6.5,z,4);}col(x-w/2,x+w/2,z-d/2,z+d/2,h);CX97.n++;};
+  const bld=(g,x,z,w,d,h,m)=>{try{bld104(g,x,z,w,d,h,m,rnd);}catch(e){console.error('bld104',e);mesh(g,cx97Box(w,h,d),m,x,h/2,z);col(x-w/2,x+w/2,z-d/2,z+d/2,h);}CX97.n++;};
   /* ---- ground + roads ---- */
   const G0=grp();
   gplane(G0,300,380,M.grass,410,-100,.004);gplane(G0,300,380,M.grass,-410,-100,.004);gplane(G0,520,200,M.grass,0,195,.004);
@@ -12350,6 +12350,42 @@ function asph103(){if(RN103.at)return RN103.at;const t=canvasTex(64,64,(q,w,h)=>
 setTimeout(function rn103(){if(!started||!cityGrp||!zoneGrps||!zoneGrps.length){setTimeout(rn103,1500);return;}
   setTimeout(()=>{try{city103();}catch(e){console.error('city103',e);}ZN.forEach((z,k)=>{try{zone103(k);}catch(e){console.error('zone103',z.id,e);}});try{KCULL.L=null;}catch(e){}},5000);},1500);
 try{NEW82.unshift(['🛣️','Semua jalan tersambung','Jalan kota lama tersambung ke Distrik Timur & Barat, jalan lingkar selatan dan jembatan kastil. Tiap kota punya jalan aspal dari gerbang jalan raya. Jalan tanah kerajaan diaspal.','baru82']);}catch(e){}
+
+/* ================= v104: Redesign gedung Kota Permata — tiap gedung distrik punya tipe: ruko (etalase, kanopi, papan nama), perkantoran/apartemen (podium, balkon, atap), menara (podium kaca, sirip vertikal, mahkota LED, antena) ================= */
+const B104={M:null,signs:null,n:0};
+const SHOP104=['Toko Sinar Jaya','Kopi Senja','Roti Mentari','Apotek Sehat','Bank Permata','Butik Anggrek','Optik Terang','Mie Kenari','Bengkel Maju','Toko Emas Raya','Sate Pak Jono','Gadget Hub','Salon Cantika','Minimarket 24','Laundry Kilat','Pizza Nusantara'];
+function mats104(){if(B104.M)return B104.M;const L=c=>new THREE.MeshLambertMaterial({color:c}),Bm=c=>new THREE.MeshBasicMaterial({color:c});
+  const shopT=canvasTex(128,64,(q,w,h)=>{q.fillStyle='#2a3040';q.fillRect(0,0,w,h);for(let i=0;i<4;i++){q.fillStyle=i%2?'#f6e3a8':'#ffe9b8';q.fillRect(4+i*31,10,26,44);q.fillStyle='rgba(255,255,255,.35)';q.fillRect(6+i*31,12,6,40);}q.fillStyle='#1a1e28';q.fillRect(0,56,w,8);});shopT.wrapS=THREE.RepeatWrapping;
+  const finT=canvasTex(64,128,(q,w,h)=>{const g=q.createLinearGradient(0,0,w,0);g.addColorStop(0,'#3a6f9a');g.addColorStop(.5,'#9fd0ee');g.addColorStop(1,'#2f5f88');q.fillStyle=g;q.fillRect(0,0,w,h);for(let y=0;y<h;y+=8){q.fillStyle='rgba(20,40,60,.35)';q.fillRect(0,y,w,1);}});finT.wrapT=THREE.RepeatWrapping;
+  B104.M={shop:new THREE.MeshLambertMaterial({map:shopT}),podium:L(0x3a3f4a),glassP:new THREE.MeshLambertMaterial({map:finT}),slab:L(0xe8e4dc),rail:L(0x2a2e36),fin:L(0xdfe6ee),
+    aw:[L(0xd8435b),L(0x2f6fd6),L(0x1f9d55),L(0xe8a62a),L(0x7a3fd0),L(0x2a2e36)],ac:L(0xb8bcc4),tank:L(0x8a9aaa),pole:L(0x30343c),
+    led:[Bm(0x5fd3ff),Bm(0xffd25f),Bm(0xff7ab0),Bm(0x7dff9a)],red:Bm(0xff3a3a),parapet:L(0xcfc8bc)};return B104.M;}
+function sign104(i){if(!B104.signs){B104.signs=canvasTex(512,512,(q,w,h)=>{for(let k=0;k<16;k++){const x=(k%4)*128,y=Math.floor(k/4)*128;const bg=['#1f2f5a','#7a1f2f','#1f5a3a','#3a2a5a','#5a3a1f','#103a4a'][k%6];q.fillStyle=bg;q.fillRect(x+2,y+40,124,48);q.strokeStyle='#ffd25f';q.lineWidth=3;q.strokeRect(x+4,y+42,120,44);q.fillStyle='#fff';q.textAlign='center';q.font='bold 15px sans-serif';q.fillText(SHOP104[k],x+64,y+70);}});}
+  const t=B104.signs.clone();t.needsUpdate=true;t.repeat.set(.25,.09375);t.offset.set((i%4)*.25,1-(Math.floor(i/4)*128+88)/512);return new THREE.MeshBasicMaterial({map:t});}
+function bld104(g,x,z,w,d,h,m,rnd){const M=mats104(),R=rnd||Math.random;const add=(geo,mat,px,py,pz,ry)=>{const o=new THREE.Mesh(geo,mat);o.position.set(px,py,pz);if(ry)o.rotation.y=ry;g.add(o);return o;};
+  const box=(bw,bh,bd,mat,px,py,pz)=>add(new THREE.BoxGeometry(bw,bh,bd),mat,px,py,pz);
+  let dir=[0,1];try{dir=nearRoadDir(x,z,w/2,d/2);}catch(e){}const fx=dir[0],fz=dir[1];const faceW=fx?d:w,off=fx?w/2:d/2,ry=fx?(fx>0?Math.PI/2:-Math.PI/2):(fz>0?0:Math.PI);
+  const at=(o,u,y)=>[x+fx*(off+o)+(fx?0:u),y,z+fz*(off+o)+(fx?u:0)];/* point in front of the face, u along it */
+  const type=h<24?'ruko':h<46?'mid':'tower';B104.n++;
+  if(type==='tower'){/* glass podium, main shaft, fins, LED crown, antenna */
+    add(cx97Box(w,h,d),m,x,h/2,z);const ph=7;box(w+3,ph,d+3,M.glassP,x,ph/2,z);box(w+3.6,.6,d+3.6,M.slab,x,ph+.3,z);colliders.push({x0:x-w/2-1.5,x1:x+w/2+1.5,z0:z-d/2-1.5,z1:z+d/2+1.5,top:ph+.6});
+    const nf=Math.max(3,Math.floor(faceW/4));for(let i=0;i<nf;i++){const u=-faceW/2+faceW*(i+.5)/nf;const p=at(.25,u,ph+(h-ph)/2);const f=box(fx?.5:.35,h-ph,fx?.35:.5,M.fin,p[0],p[1],p[2]);}
+    const tw=w*.82,td=d*.82;box(w+.4,2.4,d+.4,M.led[Math.floor(R()*4)],x,h-1.6,z);box(tw,5,td,M.podium,x,h+2.5,z);box(tw+.4,.5,td+.4,M.slab,x,h+5.2,z);
+    add(new THREE.CylinderGeometry(.18,.25,10,6),M.pole,x,h+10.4,z);add(new THREE.SphereGeometry(.45,6,4),M.red,x,h+15.6,z);}
+  else if(type==='mid'){/* podium with shops, setback body with balconies, roof parapet and plant */
+    const ph=5;box(w+2,ph,d+2,M.shop,x,ph/2,z);box(w+2.6,.5,d+2.6,M.slab,x,ph+.25,z);colliders.push({x0:x-w/2-1,x1:x+w/2+1,z0:z-d/2-1,z1:z+d/2+1,top:ph+.5});
+    add(cx97Box(w,h,d),m,x,h/2,z);
+    for(let y=ph+3.5;y<h-2;y+=3.5){const p=at(.45,0,y);box(fx?.9:faceW*.86,.22,fx?faceW*.86:.9,M.slab,p[0],p[1],p[2]);const r=at(.85,0,y+.55);box(fx?.08:faceW*.86,.9,fx?faceW*.86:.08,M.rail,r[0],r[1],r[2]);}
+    box(w+.5,1.1,d+.5,M.parapet,x,h+.55,z);box(w*.3,2.2,d*.3,M.ac,x+w*.2,h+1.1,z-d*.15);add(new THREE.CylinderGeometry(1.2,1.2,2.6,10),M.tank,x-w*.22,h+1.3,z+d*.2);
+    const sp=at(1.08,0,ph-1.2);const s=add(new THREE.PlaneGeometry(Math.min(10,faceW*.6),2.2),sign104(B104.n%16),sp[0],sp[1],sp[2],ry);}
+  else{/* ruko: shop front, awning, sign board, upper floors, parapet */
+    add(cx97Box(w,h,d),m,x,h/2,z);box(w+.3,4,d+.3,M.shop,x,2,z);
+    const a=M.aw[Math.floor(R()*M.aw.length)];const ap=at(1.2,0,4.3);const aw=box(fx?2.4:faceW*.94,.3,fx?faceW*.94:2.4,a,ap[0],ap[1],ap[2]);aw.rotation[fx?'z':'x']=(fx?-fx:fz)*.18;
+    for(const s of [-1,1]){const pp=at(2.3,s*faceW*.44,2.1);box(.15,4.2,.15,M.pole,pp[0],pp[1],pp[2]);}
+    const sp=at(.2,0,5.6);add(new THREE.PlaneGeometry(Math.min(11,faceW*.8),2.4),sign104(B104.n%16),sp[0],sp[1],sp[2],ry);
+    box(w+.4,1.2,d+.4,M.parapet,x,h+.6,z);if(R()<.6)box(2.2,1.4,1.6,M.ac,x+w*.25,h+.7,z);}
+  colliders.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,top:h});}
+try{NEW82.unshift(['🏙️','Gedung kota baru','Gedung di Distrik Timur & Barat kini beragam: ruko berkanopi dan papan nama, perkantoran berbalkon, menara kaca dengan mahkota lampu dan antena.','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
