@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v114';
+const GAME_VER='v115';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -12755,6 +12755,21 @@ function big114Build(){const L=[],b=new THREE.Box3(),c=new THREE.Vector3(),sz=ne
 setInterval(()=>{try{if(!started||!camera)return;if(!PF114.big||Date.now()-PF114.bt>60000)big114Build();const cp=camera.position,R=gfxLite()?180:260;let h=0;
   for(const e of PF114.big){const o=e.o,far=Math.hypot(e.x-cp.x,e.z-cp.z)-e.r>R;if(far){if(o.visible){o.visible=false;o.userData.k114=1;}h++;}else if(o.userData.k114){o.userData.k114=0;o.visible=true;}}PF114.bh=h;}catch(e){console.error('big114',e);}},400);
 try{NEW82.unshift(['⚡','Lebih ringan','Mobil yang jauh tidak digambar, villa, kavling dan showroom digabung jadi sedikit bagian, bangunan baru ikut sistem hemat jarak pandang. Kota lebih lancar di HP.','baru82']);}catch(e){}
+
+/* ================= v115: Polesan — panel Atur Perabot tidak langsung tertutup saat masuk rumah, label lokasi di dalam rumah & lobi bank benar, perbaikan kecil peta & GPS ================= */
+XA.xFurArr=(f=>function(){FA112.t=Date.now();return f.apply(this,arguments);})(XA.xFurArr);
+/* the panel only closes when you leave the house after it had time to load */
+setInterval(()=>{try{if(!FA112.on)return;const inHouse=you&&Math.abs(you.pos.x-INT.X.rumah)<16&&Math.abs(you.pos.z-INT.Z)<14;if(inHouse){FA112.seen=1;if(FA112.el&&FA112.el.style.display==='none')fa112Panel();}}catch(e){}},300);
+/* replace the closing check of v112: keep the panel during the walk in */
+(function(){const inH=()=>you&&Math.abs(you.pos.x-INT.X.rumah)<16&&Math.abs(you.pos.z-INT.Z)<14;Object.defineProperty(FA112,'on',{get(){return this.__on||0;},set(v){if(!v&&this.__on&&!inH()&&Date.now()-(this.t||0)<6000&&!this.__close)return;this.__on=v;},configurable:true});
+  document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#fa112 [data-f="x"]');if(b){FA112.__close=1;FA112.on=0;FA112.__close=0;}},true);})();
+/* HUD location inside interiors */
+xHud=(f=>function(){const r=f.apply(this,arguments);try{if(!hudPill||!you)return r;const x=you.pos.x,z=you.pos.z;let loc=null;
+  if(Math.abs(x-INT.X.rumah)<16&&Math.abs(z-INT.Z)<14)loc='🏠 Rumah Keluarga';else if(Math.abs(x-INT.X.bank)<16&&Math.abs(z-INT.Z)<14)loc='🏦 Lobi Bank';else if(DL110.pos&&!DL110.pos.none&&Math.abs(x-DL110.pos.x)<12&&Math.abs(z-DL110.pos.z)<12)loc='🚘 Permata Motor';
+  if(loc)hudPill.innerHTML=hudPill.innerHTML.replace(/📍 [^<·]*$/,loc).replace(/📍 [^<·]*( ·)/,loc+'$1');}catch(e){}return r;})(xHud);
+/* GPS: a target inside the house or bank cannot be walked to; the map list skips interior stations */
+gp107List=(f=>function(){return f.apply(this,arguments).filter(d=>!(Math.abs(d.x-INT.X.rumah)<40||Math.abs(d.x-INT.X.bank)<40));})(gp107List);
+try{NEW82.unshift(['✨','Polesan','Panel Atur Perabot tetap terbuka saat masuk rumah, label lokasi di rumah, lobi bank dan showroom sudah benar, daftar GPS lebih rapi.','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
