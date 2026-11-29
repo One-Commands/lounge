@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v125.1';
+const GAME_VER='v125.2';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -13049,6 +13049,30 @@ try{NEW82.unshift(['⚡','Lebih ringan','Lampu gantung dan bohlam roda keberuntu
 /* ================= v125: polesan & sapu bug — tombol tab sama tinggi, cek otomatis 81 aplikasi tanpa NaN/undefined/notasi e ================= */
 try{const st=document.createElement('style');st.textContent='button.t125{min-height:44px;height:44px;padding:0 8px;font-size:14px;margin:0}';document.head.appendChild(st);}catch(e){}
 try{NEW82.unshift(['🧹','Polesan v125','Semua 81 aplikasi HP dicek otomatis: tidak ada angka rusak (NaN, undefined, notasi e). Tombol tab Atlas Kerajaan dirapikan. Tidak ada error saat pindah kota, kerajaan, rumah, dan jalan tol.','baru82']);}catch(e){}
+
+/* ================= v125.2: perbaikan harga saham & crypto setelah redenominasi — harga yang jatuh di bawah batas minimum (tampil 0,00) atau rusak (NaN) dikembalikan ke harga dasar dengan jumlah unit disesuaikan (nilai tetap), redenominasi tidak bisa berulang karena angka tak hingga ================= */
+const MKB125={};try{MK.forEach(a=>{if(isFinite(a.p)&&a.p>0)MKB125[a.id]=a.p;});}catch(e){}
+function mk1252Base(a){const b=MKB125[a.id];if(b>0&&isFinite(b)&&b<1e9)return b;return a.t==='crypto'?5:100;}
+function mk1252Repair(why){let n=0;try{MK.forEach(a=>{const fl=a.t==='crypto'?.0001:1;const ok=v=>typeof v==='number'&&isFinite(v)&&v>0;
+    let ref=null;for(const k of ['f','open','p0','p'])if(ok(a[k])){ref=a[k];break;}
+    const badH=Array.isArray(a.h)&&a.h.some(v=>!ok(v));
+    const need=!ok(a.p)||!ok(a.f)||!ok(a.open)||badH||(ref!=null&&ref<fl*10)
+    if(!need)return;n++;
+    if(ref!=null&&ref>=fl*10){/* only some fields broken: fill them from a healthy one, value unchanged */['p','f','open','p0','b0'].forEach(k=>{if(!ok(a[k]))a[k]=ref;});if(Array.isArray(a.h))a.h=a.h.map(v=>ok(v)?v:ref);return;}
+    const base=mk1252Base(a);
+    if(ref!=null&&ref<fl*10){const k=ref/base;/* value kept: units shrink by k, price rises to base */
+      try{shSplit(a,k);}catch(e){}if(PF.cost&&ok(PF.cost[a.id]))PF.cost[a.id]=PF.cost[a.id]/k;}
+    else if(ref==null){/* nothing to measure from: clear holdings of this asset so no value appears from nowhere */
+      if(PF.hold)delete PF.hold[a.id];if(PF.cost)delete PF.cost[a.id];try{const H=npcH();for(const nm in H)if(H[nm])delete H[nm][a.id];const c=PF.corp&&PF.corp[a.id];if(c&&c.blk)c.blk=[];}catch(e){}}
+    a.p=a.p0=a.b0=a.f=a.open=base;a.tr=0;a.h=Array.from({length:Math.max(20,Math.min(120,(a.h||[]).length||60))},()=>base);
+    if(!ok(a.sh)||(a.t==='saham'&&a.sh<1e5))a.sh=a.t==='saham'?1e7:1e8;if(!ok(a.liq))a.liq=base*1e6;
+    try{if(PF.ohlc)PF.ohlc[a.id]=[];}catch(e){}try{if(PF.px)delete PF.px[a.id];}catch(e){}});}catch(e){console.error('mk1252',e);}
+  if(n){try{console.log('mk1252 repaired',n,why||'');}catch(e){}try{savePF();}catch(e){}}return n;}
+/* redenominasi: repair right after, and never run when wealth is not a real number */
+redenom=(f=>function(){let nw=0;try{nw=netWorth();}catch(e){}if(!isFinite(nw)||!isFinite(S.bal)){mk1252Repair('pre');return;}const r=f.apply(this,arguments);const n=mk1252Repair('redenom');
+  if(n)try{logLine('sys',null,`🔧 ${n} harga saham/crypto disesuaikan setelah redenominasi (nilai kepemilikanmu tetap).`,'win');}catch(e){}return r;})(redenom);
+setTimeout(function t1252(){if(typeof started==='undefined'||!started){setTimeout(t1252,1500);return;}const n=mk1252Repair('load');if(n)try{logLine('sys',null,`🔧 ${n} harga saham/crypto yang rusak sudah diperbaiki.`,'win');}catch(e){}
+  setInterval(()=>{try{mk1252Repair('tick');}catch(e){}},10000);},3000);
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
