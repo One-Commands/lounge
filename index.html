@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v117';
+const GAME_VER='v118';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -12844,6 +12844,31 @@ XA.xPo117T=k=>{PO117.tab=k;phoneRender();};XA.xPo117S=k=>{PO117.sort=k;phoneRend
 const AL117={};setInterval(()=>{try{if(!started)return;const day=new Date().toDateString();MK.forEach(a=>{if(!(PF.hold[a.id]>0))return;const c=chg(a),k=a.id+day+(c>0?'u':'d');if(Math.abs(c)>=10&&!AL117[k]){AL117[k]=1;logLine('sys',null,`📈 ${a.id} milikmu ${c>0?'naik':'turun'} ${pc117(c)} hari ini. Nilai sekarang ${balS(PF.hold[a.id]*a.p)}.`,c>0?'win':'lose');}});}catch(e){}},60000);
 try{DK116.splice(2,0,['porto','📊','Portofolio',()=>xOpen('porto117')]);}catch(e){}
 try{NEW82.unshift(['📊','Analisis Portofolio','Aplikasi baru di HP: alokasi harta, untung/rugi tiap aset, urutkan & skor diversifikasi, grafik nilai portofolio, peta panas bursa, penggerak terbesar, siapa pemegang saham terbesar. Peringatan otomatis kalau aset milikmu bergerak 10% atau lebih.','baru82']);}catch(e){}
+
+/* ================= v118: Kota hidup — Acara Kota muncul bergantian di berbagai tempat (konser jalanan, bazar, festival kuliner, pameran mobil, lomba foto, lari pagi): ada tiang cahaya dan kerumunan warga, muncul di Peta/GPS, datang ke sana dapat hadiah (bonus kalau tetap datang saat hujan) ================= */
+const EV118={cur:null,g:null,next:0,T:[['konser','🎤','Konser Jalanan',0xff5fa8],['bazar','🛍️','Bazar Diskon',0xffd25f],['kuliner','🍜','Festival Kuliner',0xff8a3a],['mobil','🚗','Pameran Mobil',0x5fd3ff],['foto','📸','Lomba Foto Kota',0xb07aff],['lari','🏃','Lari Pagi Bersama',0x7dff9a]]};
+function ev118S(){const x=XS();return x.ev118=x.ev118||{n:0,got:{}};}
+function ev118Spot(type){if(type==='mobil'&&DL110.pos&&!DL110.pos.none)return [DL110.pos.x+DL110.pos.fx*16,DL110.pos.z+DL110.pos.fz*16];
+  const L=gp107List().filter(d=>d.cat!=='Antarkota'&&Math.abs(d.x)<600&&d.z>-260&&d.z<180&&!(Math.abs(d.x)<ROOM+4&&Math.abs(d.z)<ROOM+4));if(!L.length)return [40,60];const d=L[Math.floor(Math.random()*L.length)];
+  for(let i=0;i<12;i++){const a=Math.random()*6.28,r=6+Math.random()*6,x=d.x+Math.cos(a)*r,z=d.z+Math.sin(a)*r;if(inWorld(x,z)&&!colliders.some(c=>c.top>.6&&x>c.x0-1&&x<c.x1+1&&z>c.z0-1&&z<c.z1+1))return [x,z];}return [d.x,d.z+4];}
+function ev118Clear(){if(EV118.g){try{EV118.g.parent&&EV118.g.parent.remove(EV118.g);}catch(e){}EV118.g=null;}EV118.cur=null;}
+function ev118Start(){if(!cityGrp||!started)return;ev118Clear();const h=gameClock?gameClock().h:12;let T=EV118.T.filter(t=>t[0]!=='lari'||(h>=5&&h<10));const t=T[Math.floor(Math.random()*T.length)];const [x,z]=ev118Spot(t[0]);
+  const id='e'+Date.now();EV118.cur={id,k:t[0],ic:t[1],n:t[2],x,z,end:Date.now()+6*60000};const g=new THREE.Group();g.position.set(x,0,z);cityGrp.add(g);EV118.g=g;
+  const col=t[3],pil=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,60,16,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));pil.position.y=30;g.add(pil);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(5.5,6.2,32),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.06;g.add(ring);
+  try{g.add(neon(t[2].toUpperCase(),0,6,0,0,'#ffffff','#'+col.toString(16).padStart(6,'0'),Math.min(14,t[2].length*.9),1.3));}catch(e){}
+  for(let i=0;i<10;i++){const a=i/10*6.28;try{miniPerson(g,Math.cos(a)*4.2,Math.sin(a)*4.2,-a-Math.PI/2);}catch(e){}}
+  if(t[0]==='konser'){const st=new THREE.Mesh(new THREE.BoxGeometry(5,.8,3),mat(0x2a2e36));st.position.set(0,.4,0);g.add(st);}
+  if(t[0]==='bazar'||t[0]==='kuliner')for(const s of [-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(2.4,1,1.4),mat(t[0]==='bazar'?0x2f6fd6:0xd8435b));b.position.set(s*2,.5,0);g.add(b);const aw=new THREE.Mesh(new THREE.BoxGeometry(2.8,.15,1.8),mat(0xffd25f));aw.position.set(s*2,2.3,0);g.add(aw);}
+  try{KCULL.L=null;}catch(e){}const msg=`${t[1]} ${t[2]} sedang berlangsung di kota selama 6 menit! Datang ke sana untuk hadiah. Buka Peta → 🔎 Cari Tempat.`;logLine('sys',null,msg,'win');try{news.unshift(msg);news=news.slice(0,6);banner(`${t[1]} ${t[2].toUpperCase()}<small>6 menit · datang dapat hadiah</small>`,'',2600);}catch(e){}}
+function ev118Reward(){const b=Math.max(5e6,(typeof mkBase==='function'?mkBase():S.bal)*.0005);const rain=wx&&(wx.id==='hujan'||wx.id==='badai');return {c:Number((b*(rain?1.5:1)).toPrecision(3)),d:rain?5:3,rain};}
+setInterval(()=>{try{if(!started||!cityGrp)return;const now=Date.now();const E=EV118.cur;if(E&&now>E.end){ev118Clear();EV118.next=now+60000*(4+Math.random()*4);}
+  if(!EV118.cur&&now>EV118.next&&EV118.next)ev118Start();if(!EV118.next)EV118.next=now+90000;
+  if(EV118.cur&&you&&EV118.g){EV118.g.children[0].rotation.y+=.05;const s=ev118S();if(!s.got[EV118.cur.id]&&Math.hypot(you.pos.x-EV118.cur.x,you.pos.z-EV118.cur.z)<8){s.got={[EV118.cur.id]:1};s.n++;const R=ev118Reward();S.bal+=R.c;PF.dia=(PF.dia||0)+R.d;try{SFX.big();you.cheer=1.5;}catch(e){}
+    banner(`${EV118.cur.ic} ${EV118.cur.n}<small>+${zKC(R.c)} · +${R.d} 💎${R.rain?' · bonus datang saat hujan':''}</small>`,'',2800);logLine('sys',null,`${EV118.cur.ic} Kamu hadir di ${EV118.cur.n}: +${zKC(R.c)} dan ${R.d} 💎. Total acara dihadiri: ${s.n}.`,'win');save();savePF();}}}catch(e){console.error('ev118',e);}},500);
+gp107List=(f=>function(){const L=f.apply(this,arguments);try{const E=EV118.cur;if(E)L.unshift({n:`⭐ ${E.ic} ${E.n} (acara)`,x:E.x,z:E.z,cat:'Kota'});}catch(e){}return L;})(gp107List);
+try{DK116.push(['acara','⭐','Acara Kota',()=>{const E=EV118.cur;if(E)gp107Set({n:E.ic+' '+E.n,x:E.x,z:E.z,cat:'Kota'});else showResult(`⭐ Belum ada acara. Berikutnya sekitar ${Math.max(1,Math.round((EV118.next-Date.now())/60000))} menit lagi.`);}]);}catch(e){}
+try{NEW82.unshift(['⭐','Acara Kota','Konser jalanan, bazar, festival kuliner, pameran mobil, lomba foto dan lari pagi muncul bergantian di kota. Ada tiang cahaya dan kerumunan, muncul di Peta/GPS. Datang ke sana dapat koin dan 💎 (bonus kalau hujan).','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
