@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v112';
+const GAME_VER='v113';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -12714,6 +12714,27 @@ v44BuildHouse=(f=>function(){const g=f.apply(this,arguments);try{const X=INT.X.r
   const s=new THREE.Mesh(new THREE.BoxGeometry(1.2,1,.8),mat(0x2f6fd6));s.position.set(X-9,.5,Z+7);g.add(s);}catch(e){console.error('fa112 st',e);}return g;})(v44BuildHouse);
 try{const r0=XV.rumah.r;XV.rumah.r=()=>r0().replace('<div class="thd">Katalog perabot</div>',`<div class="srow">${xB('xFurArr','','🛠️ Atur perabot','small')}</div><div class="thd">Katalog perabot</div>`);}catch(e){}
 try{NEW82.unshift(['🛠️','Atur perabot sendiri','Di Rumah Keluarga, buka 🛠️ Atur perabot: pilih perabot, geser ke mana saja dan putar. Posisinya tersimpan.','baru82']);}catch(e){}
+
+/* ================= v113: Laporan Selamat Datang — saat kembali setelah pergi 10 menit atau lebih, muncul ringkasan perubahan kekayaan: uang tunai, portofolio saham & crypto, bisnis & properti, tabungan, total, posisimu di antara konglomerat, dan kabar penting ================= */
+const RT113={k:'lounge-ret113',shown:0};
+function rt113Snap(){let pv=0,bv=0,sv=0,nw=0,rich=0;try{pv=portVal();}catch(e){}try{bv=bizVal();}catch(e){}try{sv=(PF.bank&&PF.bank.save)||0;}catch(e){}try{nw=netWorth();}catch(e){}
+  try{rich=TYCOONS.filter(n=>tyBase(n)+((PF.tyW||{})[n]||0)>nw).length;}catch(e){}return {t:Date.now(),era:era102(),bal:S.bal,pv,bv,sv,nw,rich,news:(typeof news!=='undefined'?news.slice(0,6):[])};}
+function rt113Save(){try{if(!started||window.__noSave||!isFinite(S.bal))return;localStorage.setItem(RT113.k,JSON.stringify(rt113Snap()));}catch(e){}}
+function rt113Dur(ms){const m=Math.round(ms/60000);if(m<60)return m+' menit';const h=Math.floor(m/60);if(h<48)return h+' jam'+(m%60?' '+(m%60)+' menit':'');return Math.floor(h/24)+' hari';}
+function rt113Show(prev){const now=rt113Snap(),k=Math.pow(10,-RD102.DEX*((now.era||0)-(prev.era||0)));const rows=[['💵 Uang tunai','bal'],['📈 Saham & crypto','pv'],['🏢 Bisnis & properti','bv'],['🏦 Tabungan bank','sv'],['💎 Total kekayaan','nw']];
+  const fmtD=(a,b)=>{const d=a-b;if(!isFinite(d)||Math.abs(d)<1)return '<span class="muted">tetap</span>';const pct=b>0?` (${d>0?'+':''}${(d/b*100).toFixed(1).replace('.',',')}%)`:'';return `<b style="color:${d>0?'#1f9d55':'#d8435b'}">${d>0?'+':'−'}${balS(Math.abs(d))}</b>${pct}`;};
+  const fresh=(now.news||[]).filter(n=>!(prev.news||[]).includes(n)).slice(0,4);
+  xModal('👋 Selamat datang kembali',b=>{b.innerHTML=`<p class="muted" style="margin:0 0 8px">Kamu pergi selama <b>${rt113Dur(now.t-prev.t)}</b>${(now.era||0)!==(prev.era||0)?' · sempat terjadi redenominasi, angka lama sudah disesuaikan':''}. Ini yang berubah:</p>
+    ${rows.map(([n,key])=>`<div class="bzr"><span>${n}<small>Sekarang ${balS(now[key])}</small></span><em>${fmtD(now[key],prev[key]*k)}</em></div>`).join('')}
+    <div class="bzr"><span>👑 Posisi kekayaan<small>${now.rich===0?'Kamu paling kaya di antara semua konglomerat!':`${now.rich} konglomerat masih lebih kaya darimu`}</small></span><em>${now.rich<prev.rich?`<b style="color:#1f9d55">naik ${prev.rich-now.rich} peringkat</b>`:now.rich>prev.rich?`<b style="color:#d8435b">turun ${now.rich-prev.rich} peringkat</b>`:'<span class="muted">tetap</span>'}</em></div>
+    ${fresh.length?`<p class="sec-t" style="margin:10px 0 4px">📰 Kabar terbaru</p>${fresh.map(n=>`<p class="news" style="margin:3px 0">${esc(String(n)).slice(0,160)}</p>`).join('')}`:''}
+    <div class="bk" style="margin-top:10px"><button class="p" id="rtOk">Lanjut main</button></div>`;b.querySelector('#rtOk').onclick=()=>closeGame();});}
+function rt113Check(){if(RT113.shown&&Date.now()-RT113.shown<600000)return;let prev=null;try{prev=JSON.parse(localStorage.getItem(RT113.k)||'null');}catch(e){}if(!prev||!prev.t||Date.now()-prev.t<600000)return;
+  if(modal||busy){setTimeout(rt113Check,4000);return;}RT113.shown=Date.now();try{rt113Show(prev);}catch(e){console.error('rt113',e);}rt113Save();}
+document.addEventListener('visibilitychange',()=>{try{if(!started)return;if(document.hidden)rt113Save();else setTimeout(rt113Check,1500);}catch(e){}});
+window.addEventListener('pagehide',()=>{try{rt113Save();}catch(e){}});
+setTimeout(function r113(){if(!started){setTimeout(r113,1500);return;}setTimeout(()=>{try{rt113Check();}catch(e){}setInterval(()=>{try{if(!document.hidden)rt113Save();}catch(e){}},60000);},9000);},2000);
+try{NEW82.unshift(['👋','Laporan selamat datang','Setiap kembali setelah pergi 10 menit atau lebih, kamu melihat ringkasan: uang tunai, saham & crypto, bisnis & properti, tabungan, total kekayaan, posisimu di antara konglomerat dan kabar terbaru.','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
