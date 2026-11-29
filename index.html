@@ -3604,7 +3604,7 @@ function walkersTick(dt){for(const w of cityWalkers){if(!w.g.visible||w.p.userDa
   const dx=w.goal[0]-p.position.x,dz=w.goal[1]-p.position.z,d=Math.hypot(dx,dz);
   if(d<.3){w.goal=null;w.wait=2.5+Math.random()*4;w.shop=true;p.rotation.y+=Math.PI;continue;}
   const st=Math.min(d,w.sp*dt);p.position.x+=dx/d*st;p.position.z+=dz/d*st;p.rotation.y=Math.atan2(dx,dz);w.ph+=dt*10;p.position.y=Math.abs(Math.sin(w.ph))*.12;}}
-const GAME_VER='v104';
+const GAME_VER='v105';
 function verCheck(){if(!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/GAME_VER='(v[\d.]+)'/);if(m&&m[1]!==GAME_VER&&!$('verBar')){const b=document.createElement('div');b.id='verBar';b.className='mpinv';b.innerHTML=`<b>✨ Versi baru tersedia!</b><small>Muat ulang supaya dapat perbaikan terbaru. Progres tetap aman.</small><div><button class="pbtn" id="verGo">Muat ulang</button></div>`;stage.appendChild(b);$('verGo').onclick=()=>{save();savePF();location.replace(location.pathname+'?v='+Date.now());};}}).catch(()=>{});}
 setTimeout(verCheck,8000);setInterval(verCheck,300000);
 /* ---------- company ownership: fixed share count, controlling NPC owners, takeovers ---------- */
@@ -12386,6 +12386,44 @@ function bld104(g,x,z,w,d,h,m,rnd){const M=mats104(),R=rnd||Math.random;const ad
     box(w+.4,1.2,d+.4,M.parapet,x,h+.6,z);if(R()<.6)box(2.2,1.4,1.6,M.ac,x+w*.25,h+.7,z);}
   colliders.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,top:h});}
 try{NEW82.unshift(['🏙️','Gedung kota baru','Gedung di Distrik Timur & Barat kini beragam: ruko berkanopi dan papan nama, perkantoran berbalkon, menara kaca dengan mahkota lampu dan antena.','baru82']);}catch(e){}
+
+/* ================= v105: Redesign bangunan kota lain — terminal bandara beratap gelombang dengan dinding kaca, garbarata dan menara ATC baru; stadion Cakrawala beratap cincin dengan menara lampu; mercusuar di Pelabuhan ================= */
+function m105(c,basic){return basic?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshLambertMaterial({color:c});}
+function add105(G,geo,mat,x,y,z){const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);G.add(o);return o;}
+ZB.bandara=(f=>function(G,zc,k){f.apply(this,arguments);try{
+  /* hide the old box terminal */
+  G.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.parameters&&o.geometry.type==='BoxGeometry'){const p=o.geometry.parameters;if(Math.abs(p.width-96)<.1&&Math.abs(p.height-16)<.1&&Math.abs(p.depth-22)<.1)o.visible=false;}});
+  const g=new THREE.Group();G.add(g);const zt=zc+30;
+  const glassT=canvasTex(128,128,(q,w,h)=>{const gr=q.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#bfe6ff');gr.addColorStop(1,'#3d7fb8');q.fillStyle=gr;q.fillRect(0,0,w,h);q.fillStyle='rgba(255,255,255,.85)';for(let x=0;x<w;x+=16)q.fillRect(x,0,2,h);q.fillRect(0,h/2,w,2);q.fillStyle='rgba(255,236,170,.55)';for(let i=0;i<10;i++)q.fillRect((Math.random()*8|0)*16+3,(Math.random()*2|0)*64+8,11,50);});glassT.wrapS=THREE.RepeatWrapping;glassT.repeat.set(12,1);
+  const glass=new THREE.MeshLambertMaterial({map:glassT}),white=m105(0xf4f2ee),steel=m105(0xb8c0cc),dark=m105(0x2a2e36);
+  /* glass hall */
+  add105(g,new THREE.BoxGeometry(96,12,22),glass,0,6,zt);add105(g,new THREE.BoxGeometry(97,.6,23),steel,0,12.2,zt);
+  /* wave roof: three overlapping shell vaults with deep overhang */
+  for(const [x,len] of [[-30,40],[0,36],[30,40]]){const sh=new THREE.Mesh(new THREE.CylinderGeometry(17,17,len,24,1,true,0,Math.PI),white);sh.material.side=THREE.DoubleSide;sh.rotation.z=Math.PI/2;sh.rotation.y=0;sh.scale.set(.3,1,1);sh.position.set(x,12.4,zt);g.add(sh);
+    const rib=new THREE.Mesh(new THREE.TorusGeometry(17,.35,6,24,Math.PI),steel);rib.position.set(x-len/2,12.4,zt);rib.rotation.y=Math.PI/2;rib.scale.set(1,.3,1);g.add(rib);}
+  /* tree columns holding the overhang on the landside */
+  for(const x of [-46,-36,36,46]){add105(g,new THREE.CylinderGeometry(.35,.45,12,8),steel,x,6,zt+14);for(const a of [-1,1])add105(g,new THREE.BoxGeometry(.25,4,.25),steel,x+a*1.2,11,zt+14).rotation.z=a*.5;}
+  /* jet bridges to the parked planes */
+  for(let i=0;i<3;i++){const x=-50+i*40+8;const br=add105(g,new THREE.BoxGeometry(3.2,3,18),glass,x,5.2,zc+10);add105(g,new THREE.BoxGeometry(3.6,.4,18.4),white,x,6.9,zc+10);add105(g,new THREE.CylinderGeometry(.35,.35,4,8),dark,x,2,zc+4);add105(g,new THREE.BoxGeometry(3,1,1),dark,x,.5,zc+4);
+    colliders.push({x0:x-1.8,x1:x+1.8,z0:zc+3.5,z1:zc+4.5,top:4});}
+  /* new control tower beside the old one: slender shaft, glass cab, antenna */
+  const tx=96,tz=zc+18;add105(g,new THREE.CylinderGeometry(2.2,3.2,30,12),white,tx,15,tz);add105(g,new THREE.CylinderGeometry(6,4,1.2,16),white,tx,30.6,tz);
+  const cab=add105(g,new THREE.CylinderGeometry(5.4,5.4,4,16),glass,tx,33.2,tz);add105(g,new THREE.CylinderGeometry(6.2,5.6,1,16),dark,tx,35.7,tz);add105(g,new THREE.CylinderGeometry(.15,.2,8,6),dark,tx,40,tz);add105(g,new THREE.SphereGeometry(.45,6,4),m105(0xff3a3a,1),tx,44.2,tz);
+  colliders.push({x0:tx-3.2,x1:tx+3.2,z0:tz-3.2,z1:tz+3.2,top:36});
+  try{merge90(g);}catch(e){}}catch(e){console.error('v105 bandara',e);}})(ZB.bandara);
+ZB.cakra=(f=>function(G,zc,k){f.apply(this,arguments);try{const g=new THREE.Group();G.add(g);const white=m105(0xf4f2ee),steel=m105(0xb8c0cc),lamp=m105(0xfff4c8,1);let n=0;
+  /* find round venues (stadium, arena) and give them a cantilever roof ring and floodlight masts */
+  const rings=[];G.traverse(o=>{if(!o.isMesh||!o.geometry||o.geometry.type!=='CylinderGeometry')return;const p=o.geometry.parameters;if(p.radiusTop>14&&p.height<20){const w=new THREE.Vector3();o.getWorldPosition(w);if(!rings.some(r=>Math.hypot(r.x-w.x,r.z-w.z)<5))rings.push({x:w.x,z:w.z,r:Math.max(p.radiusTop,p.radiusBottom)*Math.max(o.scale.x,o.scale.z),h:p.height*o.scale.y+w.y});}});
+  rings.slice(0,2).forEach(R=>{const top=Math.max(6,R.h)+1.2;const roof=new THREE.Mesh(new THREE.RingGeometry(R.r-7,R.r+1.2,40),white);roof.material.side=THREE.DoubleSide;roof.rotation.x=-Math.PI/2;roof.position.set(R.x,top+2,R.z);g.add(roof);
+    for(let i=0;i<16;i++){const a=i/16*Math.PI*2;add105(g,new THREE.CylinderGeometry(.25,.35,top+2,6),steel,R.x+Math.cos(a)*(R.r+1),(top+2)/2,R.z+Math.sin(a)*(R.r+1));}
+    for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2,x=R.x+Math.cos(a)*(R.r+6),z=R.z+Math.sin(a)*(R.r+6);add105(g,new THREE.CylinderGeometry(.4,.6,top+14,8),steel,x,(top+14)/2,z);const hd=add105(g,new THREE.BoxGeometry(4,2.4,.6),lamp,x,top+14,z);hd.rotation.y=-a+Math.PI/2;colliders.push({x0:x-.6,x1:x+.6,z0:z-.6,z1:z+.6,top:top+14});}n++;});
+  try{merge90(g);}catch(e){}}catch(e){console.error('v105 cakra',e);}})(ZB.cakra);
+ZB.pelabuhan=(f=>function(G,zc,k){f.apply(this,arguments);try{const g=new THREE.Group();G.add(g);const x=92,z=zc-70;const W=m105(0xf4f2ee),R=m105(0xd8435b),D=m105(0x2a2e36),rock=m105(0x7a7a72);
+  add105(g,new THREE.CylinderGeometry(7,9,2,10),rock,x,.6,z);for(let i=0;i<5;i++)add105(g,new THREE.CylinderGeometry(2.2-i*.18,2.4-i*.18,4,14),i%2?R:W,x,3.6+i*4,z);
+  add105(g,new THREE.CylinderGeometry(2.6,2.6,.5,14),D,x,23.8,z);const lt=add105(g,new THREE.CylinderGeometry(1.4,1.4,2.4,10),m105(0xfff1a8,1),x,25.3,z);add105(g,new THREE.ConeGeometry(2,2.4,10),R,x,27.7,z);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.3,2.4,40,8,1,true),new THREE.MeshBasicMaterial({color:0xfff1a8,transparent:true,opacity:.18,depthWrite:false}));beam.rotation.z=Math.PI/2;beam.position.set(x+20,25.3,z);const pivot=new THREE.Group();pivot.position.set(x,0,z);beam.position.set(20,25.3,0);pivot.add(beam);g.add(pivot);
+  zAnim.push({k,f:dt=>{pivot.rotation.y+=(dt||.016)*.8;}});}catch(e){console.error('v105 port',e);}})(ZB.pelabuhan);
+try{NEW82.unshift(['✈️','Bandara, stadion & pelabuhan baru','Terminal bandara beratap gelombang dengan dinding kaca, garbarata ke pesawat dan menara ATC baru. Stadion Cakrawala beratap cincin dengan menara lampu. Mercusuar berputar di Pelabuhan.','baru82']);}catch(e){}
 
 function boot(){ecoClean();if(S.ecoFix){delete S.ecoFix;save();savePF();setTimeout(()=>{logLine('sys',null,'⚖️ Saldo hasil bug saham dipotong jadi 1 miliar koin. Item, properti, dan bisnis tetap aman.');showResult('⚖️ Saldo dinormalkan ke 1 miliar');},3000);}gfxApply();buildWorld();buildCharacters();if(location.hash.startsWith('#dev'))window.__ev=c=>eval(c);if(location.hash.startsWith('#dev'))window.__L={you,wheels,ORDER,stations,showBroke,S,render,DUEL,PF,get duel(){return duel},set duel(v){duel=v},inviteDuel,get modal(){return modal},MP,mpCreate,mpJoin,mpChallenge,mpChat,openMabar};camTarget.set(you.pos.x,2.4,you.pos.z);render();requestAnimationFrame(loop);}
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('800 14px Nunito')]):Promise.resolve();
